@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "telefon": "vite build && vite preview --host --port 4200 --strictPort",
     "deploy": "vite build && wrangler deploy",
-    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js scripts/test-niebo.js",
+    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js scripts/test-niebo.js scripts/test-gory.js",
     "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js",
     "sprawdz-mapy": "node scripts/sprawdz-mapy.js"
   },

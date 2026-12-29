@@ -2,17 +2,17 @@
 // 1000 m (grudzień 2026): radar widział 36% opadów, a pojedynczy model przy pustym radarze miał rację
 // w ok. 40% przypadków. Dlatego pytamy wszystkie modele i pokazujemy opad dopiero, gdy większość się zgadza.
 import { SZER, WYS, doPiksela, koduj } from './radar/siatka.js';
-import { ZRODLA } from './zrodla.js';
 import { MIN } from './pomoc.js';
 
 const GODZ = 60 * MIN;
-const WAZNE = 3 * GODZ; // modele liczą się co 3–6 godzin, a darmowy limit zapytań jest dzienny
+const WAZNE = 3 * GODZ; // tak samo jak w worker/gory.js, skąd bierzemy dane
 const SCHOWEK = 'pluvia-gory';
 export const ZGODA = 0.6; // tak samo jak w odpowiedzi „Możliwy śnieg”
 
 // Tatry, Niżne Tatry, Babia Góra i okolice; węzły co ok. 9 km.
 const LON0 = 18.8, D_LON = 0.12, N_LON = 20;
 const LAT0 = 48.7, D_LAT = 0.08, N_LAT = 15;
+export const WEZLY = Array.from({ length: N_LON * N_LAT }, (_, n) => [LON0 + D_LON * (n % N_LON), LAT0 + D_LAT * Math.floor(n / N_LON)]);
 const OD_M = 650, DO_M = 850; // poniżej radar radzi sobie lepiej, więc nic nie dokładamy
 
 const [K0, W0] = doPiksela(LON0, LAT0 + D_LAT * (N_LAT - 1)).map(Math.ceil);
@@ -60,30 +60,11 @@ export async function przygotujGory(wysokosci) {
   const teraz = Date.now();
   if (!dane) try { dane = JSON.parse(localStorage.getItem(SCHOWEK)); } catch { /* zepsuty schowek: pobieramy od nowa */ }
   if (dane && teraz - dane.pobrane < WAZNE) return;
-  // Pytamy tylko o węzły, przy których są góry.
-  const potrzebne = new Set();
-  maska.forEach((m, i) => { if (m > 0) for (const d of [0, 1, N_LON, N_LON + 1]) potrzebne.add(wezly.nr[i] + d); });
-  const lista = [...potrzebne].sort((a, b) => a - b);
-  const q = new URLSearchParams({
-    latitude: lista.map((n) => (LAT0 + D_LAT * Math.floor(n / N_LON)).toFixed(2)).join(),
-    longitude: lista.map((n) => (LON0 + D_LON * (n % N_LON)).toFixed(2)).join(),
-    hourly: 'precipitation', models: ZRODLA.map((z) => z.id).join(), timeformat: 'unixtime', past_hours: 2, forecast_hours: 7,
-  });
-  const o = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+  const o = await fetch('/api/gory');
   if (!o.ok) throw new Error(`opad w górach ${o.status}`);
-  const d = await o.json();
-  const czasy = d[0].hourly.time.slice(0, -1).map((t) => t * 1000);
-  const udzial = [], mm = [];
-  czasy.forEach((_, g) => {
-    const u = Array(N_LON * N_LAT).fill(0), m = Array(N_LON * N_LAT).fill(0);
-    lista.forEach((n, p) => {
-      // Open-Meteo podaje sumę za minioną godzinę, więc bierzemy następny wpis (jak w zrodla.js).
-      const w = glosy(ZRODLA.map((z) => d[p].hourly[`precipitation_${z.id}`]?.[g + 1]));
-      u[n] = Math.round(w.udzial * 100) / 100; m[n] = Math.round(w.mm * 100) / 100;
-    });
-    udzial.push(u); mm.push(m);
-  });
-  dane = { pobrane: teraz, czasy, udzial, mm };
+  const nowe = await o.json();
+  if (dane && nowe.pobrane <= dane.pobrane) return; // serwer też ma tylko starą kopię
+  dane = nowe;
   gotowe.clear();
   try { localStorage.setItem(SCHOWEK, JSON.stringify(dane)); } catch { /* bez schowka też działa */ }
 }

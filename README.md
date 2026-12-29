@@ -102,6 +102,11 @@ Strona jest dla ludzi z Zakopanego i turystów, nie dla meteorologów. Piszemy �
 Fioletowe pola to opad, którego radar nie widzi, ale przewidują go co najmniej 4 z 6 modeli (`src/gory.js`).
 Rysujemy je tylko w Tatrach i okolicy, od ok. 700 m n.p.m. Im większa zgoda modeli, tym mocniejszy kolor.
 
+Prognozę gór pobiera nasz serwer (`worker/gory.js`), raz na 3 godziny, i rozdaje tę samą kopię wszystkim urządzeniom.
+Jedno pobranie to 300 punktów, a darmowy limit Open-Meteo to ok. 10 000 dziennie na cały dom.
+Gdy limit się skończy, serwer daje starą kopię (do 12 godzin) i próbuje znowu dopiero po 15 minutach.
+Limit liczy się na adres w sieci, więc po ewentualnej publikacji trzeba sprawdzić, czy serwer nie dzieli go z obcymi stronami.
+
 Wokół celu liczy się prognoza dokładnie dla niego, żeby mapa mówiła to samo co odpowiedź w panelu.
 
 Próg wynika z pomiarów. Porównanie 24 słowackich stacji z radarem i modelami, co 3 godziny przez 14 dni (15–29 grudnia 2026), dla stacji powyżej 1000 m:
