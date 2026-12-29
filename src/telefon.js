@@ -3,7 +3,7 @@
 export const telefon = matchMedia('(max-width: 820px) and (min-height: 481px)');
 
 /** Przestawia elementy między układem telefonu i komputera i mierzy, ile miejsca zajmuje pasek na dole. */
-export function ulozTelefon({ mini, czas, szukaj, oknoMapy, scena, naPasek }) {
+export function ulozTelefon({ mini, czas, szukaj, oknoMapy, scena, naPasek, naZasloniecie }) {
   const poSzukaniu = szukaj.nextElementSibling;
   let bylo = -1;
   function zmierz() {
@@ -15,6 +15,7 @@ export function ulozTelefon({ mini, czas, szukaj, oknoMapy, scena, naPasek }) {
   }
   function uloz() {
     if (telefon.matches) { mini.after(czas); oknoMapy.append(szukaj); } else { scena.append(czas); poSzukaniu.before(szukaj); }
+    mini.disabled = !telefon.matches; // na komputerze panel jest cały czas otwarty
     zmierz();
   }
   telefon.addEventListener('change', uloz);
@@ -23,7 +24,12 @@ export function ulozTelefon({ mini, czas, szukaj, oknoMapy, scena, naPasek }) {
   uloz();
 
   const otwarty = () => scrollY > innerHeight * 0.3;
-  const zaznacz = () => mini.setAttribute('aria-expanded', otwarty());
+  let zaslonieta = false;
+  const zaznacz = () => {
+    mini.setAttribute('aria-expanded', otwarty());
+    const teraz = telefon.matches && scrollY > innerHeight - bylo - 8;
+    if (teraz !== zaslonieta) { zaslonieta = teraz; naZasloniecie(teraz); }
+  };
   addEventListener('scroll', zaznacz, { passive: true });
   zaznacz();
   mini.onclick = () => scrollTo({ top: otwarty() ? 0 : innerHeight - bylo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

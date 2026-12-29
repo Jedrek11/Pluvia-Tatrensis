@@ -62,7 +62,7 @@ function rysujZnaki(noc) {
 
 export function stworzPlatki(mapa) {
   const bezRuchu = matchMedia('(prefers-reduced-motion: reduce)');
-  let nowyMotyw = false, noc = true, klatka = null, rodzaj = null, gl, program, vao, bufor, tekstura, miejsca = {}, ile = 0, zmiana = true, budzik = 0;
+  let nowyMotyw = false, noc = true, klatka = null, rodzaj = null, gl, program, vao, bufor, tekstura, miejsca = {}, ile = 0, zmiana = true, budzik = 0, stoi = false;
 
   /** Znaki stoją w siatce przypiętej do mapy, więc przy przesuwaniu jadą razem z nią. */
   function rozstaw() {
@@ -167,12 +167,14 @@ export function stworzPlatki(mapa) {
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.POINTS, 0, ile);
       gl.bindVertexArray(null);
-      if (!budzik && !bezRuchu.matches) budzik = setTimeout(() => { budzik = 0; mapa.triggerRepaint(); }, KLATKA);
+      if (!budzik && !stoi && !bezRuchu.matches) budzik = setTimeout(() => { budzik = 0; mapa.triggerRepaint(); }, KLATKA);
     },
   };
   return {
     warstwa,
     /** Nowa klatka radaru i funkcja mówiąca, co gdzie pada (null, gdy nie wiadomo: wtedy bez znaków). */
+    /** Pod zasłoniętą mapą nic nie musi padać. */
+    wstrzymaj(tak) { stoi = tak; if (!tak) mapa.triggerRepaint(); },
     pokaz(nowaKlatka, nowyRodzaj) { klatka = nowaKlatka ?? null; rodzaj = nowyRodzaj; zmiana = true; mapa.triggerRepaint(); },
     motyw(m) { noc = m === 'noc'; nowyMotyw = true; },
     ile: () => ile,

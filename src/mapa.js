@@ -12,19 +12,23 @@ setWorkerUrl(adresWatku);
 
 // Barwy mapy: [noc, dzień]. Reszta stylu jest wspólna.
 const BARWY = {
-  tlo: { 'background-color': ['#121d1c', '#e9eeea'] },
-  las: { 'fill-color': ['#16282380', '#cddacf'] },
-  zabudowa: { 'fill-color': ['#22302f', '#dcdfdb'] },
+  tlo: { 'background-color': ['#0f1c22', '#e7edee'] },
+  // Im wyżej, tym jaśniej: doliny toną w granacie, a Tatry świecą jak ośnieżone.
+  wysokosci: { 'color-relief-color': [[100, '#0e1a20', 500, '#11222a', 800, '#152a31', 1200, '#1c363d', 1550, '#2b4a53', 1900, '#4b6e7a', 2250, '#7f9fab', 2600, '#b4ccd5'],
+    [100, '#e3ebe7', 500, '#dfe9e2', 800, '#d8e5db', 1200, '#d3e1d9', 1550, '#dbe6e6', 1900, '#e9f0f3', 2250, '#f6fafb', 2600, '#ffffff']].map((b) => ['interpolate', ['linear'], ['elevation'], ...b]) },
+  las: { 'fill-color': ['#12302b', '#bfd3c4'] },
+  zabudowa: { 'fill-color': ['#2c3c42', '#dcdfdb'] },
   rzezba: {
-    'hillshade-shadow-color': ['#020607', '#39534a'], 'hillshade-highlight-color': ['#5d7f7a', '#ffffff'], 'hillshade-accent-color': ['#0a1414', '#5d746b'],
+    'hillshade-shadow-color': ['#03090d', '#365361'], 'hillshade-highlight-color': ['#7fa3ad', '#ffffff'], 'hillshade-accent-color': ['#081218', '#5a7480'],
   },
-  woda: { 'fill-color': ['#0a1519', '#c3cfd2'] },
-  rzeki: { 'line-color': ['#1b3038', '#b3c2c6'] },
-  drogi: { 'line-color': ['#3a4c4a', '#ffffff'] },
-  ulice: { 'line-color': ['#2f3f3d', '#ffffff'] },
+  woda: { 'fill-color': ['#0a1f2e', '#b5d2de'] },
+  rzeki: { 'line-color': ['#1d3d4d', '#a5c8d6'] },
+  drogi: { 'line-color': ['#40555c', '#ffffff'] },
+  ulice: { 'line-color': ['#33464d', '#ffffff'] },
   szlaki: { 'line-color': ['#6d8279', '#8b9b92'] },
   wojewodztwa: { 'line-color': ['#8fa59d', '#7d8f87'] },
-  granice: { 'line-color': ['#c3d3cc', '#40564d'] },
+  'granice-blask': { 'line-color': ['#ffd9a8', '#ffffff'] },
+  granice: { 'line-color': ['#f2dcc0', '#7a4a3a'] },
   szczyty: { 'text-color': ['#d8ccb8', '#4a4036'] },
   wsie: { 'text-color': ['#a9bbb4', '#40544c'] },
   miasteczka: { 'text-color': ['#d5e0db', '#1d2f29'] },
@@ -32,7 +36,7 @@ const BARWY = {
   wartosci: { 'text-color': ['#ffffff', '#14241f'] },
   'wartosci-szczyty': { 'text-color': ['#ffffff', '#14241f'] },
 };
-const OBWODKA = ['rgba(8,16,15,.85)', 'rgba(246,249,247,.92)'];
+const OBWODKA = ['rgba(8,17,22,.85)', 'rgba(246,250,251,.92)'];
 for (const w of ['szczyty', 'wsie', 'miasteczka', 'miasta', 'wartosci', 'wartosci-szczyty']) BARWY[w]['text-halo-color'] = OBWODKA;
 const farba = (id, motyw) => Object.fromEntries(Object.entries(BARWY[id] ?? {}).map(([k, [noc, dzien]]) => [k, motyw === 'noc' ? noc : dzien]));
 
@@ -44,6 +48,7 @@ const miejsce = (id, klasa, minzoom, rozmiar, font) =>
     layout: {
       'text-field': NAZWA, 'text-font': [font], 'text-size': rozmiar, 'text-padding': 11,
       'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'text-max-width': 8,
+      'text-anchor': 'top', 'text-offset': [0, 0.55], // nazwa pod miejscem, żeby cel jej nie zasłaniał
     },
     paint: { 'text-halo-width': 1.4 },
   });
@@ -51,7 +56,7 @@ const wartosci = (id, odstepy) => ({
   id, type: 'symbol', source: 'wartosci', filter: ['==', ['get', 'szczyt'], id === 'wartosci-szczyty'],
   layout: {
     'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-allow-overlap': true, 'text-ignore-placement': true,
-    'text-offset': ['match', ['get', 'linie'], 2, ['literal', odstepy[1]], ['literal', odstepy[0]]],
+    'text-offset': ['match', ['get', 'linie'], 2, ['literal', odstepy[1]], 3, ['literal', [0, 3]], ['literal', odstepy[0]]],
   },
   paint: { 'text-halo-width': 1.5 },
 });
@@ -70,7 +75,8 @@ const styl = (motyw) => ({
   },
   layers: [
     { id: 'tlo', type: 'background' },
-    omt('las', 'fill', 'landcover', { filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-opacity': 0.75 } }),
+    { id: 'wysokosci', type: 'color-relief', source: 'teren' },
+    omt('las', 'fill', 'landcover', { filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-opacity': 0.4 } }),
     omt('zabudowa', 'fill', 'landuse', { filter: ['==', ['get', 'class'], 'residential'] }),
     {
       id: 'rzezba', type: 'hillshade', source: 'teren',
@@ -90,9 +96,13 @@ const styl = (motyw) => ({
       minzoom: 12, filter: ['==', ['get', 'class'], 'path'], paint: { 'line-width': 0.8, 'line-dasharray': [3, 2] },
     }),
     omt('wojewodztwa', 'line', 'boundary', { filter: ['==', ['get', 'admin_level'], 4], paint: { 'line-width': 0.6, 'line-opacity': 0.5 } }),
+    omt('granice-blask', 'line', 'boundary', {
+      filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 3, 10, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 5, 2, 10, 6], 'line-opacity': 0.3 },
+    }),
     omt('granice', 'line', 'boundary', {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 10, 1.8] },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.8, 10, 1.4], 'line-opacity': 0.9 },
     }),
     {
       id: 'stacje', type: 'circle', source: 'stacje',
@@ -106,15 +116,15 @@ const styl = (motyw) => ({
       minzoom: 8.4, filter: ['>=', ['coalesce', ['get', 'ele'], 0], ['step', ['zoom'], 2450, 9.5, 1950, 10.5, 0]],
       layout: {
         'text-field': ['concat', '▲\n', NAZWA, ['case', ['has', 'ele'], ['concat', '\n', ['to-string', ['get', 'ele']], ' m'], '']],
-        'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-padding': 12, 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ele'], 0]],
+        'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-padding': 12, 'text-anchor': 'top', 'text-offset': [0, -0.55], 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ele'], 0]],
       },
       paint: { 'text-halo-width': 1.4 },
     }),
     miejsce('wsie', 'village', 9.5, 11.5, 'Noto Sans Regular'),
     miejsce('miasteczka', 'town', 7, ['interpolate', ['linear'], ['zoom'], 7, 11, 12, 15], 'Noto Sans Regular'),
     miejsce('miasta', 'city', 4, ['interpolate', ['linear'], ['zoom'], 5, 12, 10, 18], 'Noto Sans Bold'),
-    wartosci('wartosci', [[0, 1.3], [0, 1.85]]),
-    wartosci('wartosci-szczyty', [[0, 2.35], [0, 2.9]]),
+    wartosci('wartosci', [[0, 2.15], [0, 3.35]]),
+    wartosci('wartosci-szczyty', [[0, 3.15], [0, 4.15]]),
   ].map((w) => ({ ...w, paint: { ...w.paint, ...farba(w.id, motyw) } })),
 });
 /** Dane kończą się prostokątem, więc przy brzegu rozpływają się, zamiast urywać jak nożem. */
@@ -225,7 +235,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
       if (!wSiatce(lon, lat)) continue;
       const [k, w] = doPiksela(lon, lat).map(Math.round);
       widziane.set(`${nazwa}${k}/${w}`, {
-        punkt: [lon, lat], i: w * SZER + k, szczyt: layer.id === 'szczyty', ele: p.ele ?? null, linie: nazwa.length > 13 && /[\s-]/.test(nazwa) ? 2 : 1,
+        punkt: [lon, lat], i: w * SZER + k, szczyt: layer.id === 'szczyty', ele: p.ele ?? null, linie: layer.id === 'miasta' ? 3 : nazwa.length > 13 && /[\s-]/.test(nazwa) ? 2 : 1,
       });
     }
     podpisane = [...widziane.values()];
@@ -264,7 +274,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
 
   const tekst = el('span.tabliczka-tekst');
   const znak = el('div.cel', {}, el('div.tabliczka', {}, tekst), el('div.celownik'));
-  const marker = new Marker({ element: znak, anchor: 'bottom', offset: [0, 13], draggable: true }).setLngLat([cel.lon, cel.lat]).addTo(mapa);
+  const marker = new Marker({ element: znak, anchor: 'bottom', offset: [0, 8], draggable: true }).setLngLat([cel.lon, cel.lat]).addTo(mapa);
   marker.on('dragend', () => { const { lng, lat } = marker.getLngLat(); naCel({ lat, lon: lng }); });
   mapa.on('click', (e) => naCel({ lat: e.lngLat.lat, lon: e.lngLat.lng }));
   mapa.getCanvas().style.cursor = 'crosshair';
@@ -322,6 +332,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     /** Ile dołu mapy zasłania pasek w telefonie: cel ma być na środku tego, co widać. */
     odstep(dol) { mapa.setPadding(dol ? { top: 60, bottom: dol, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 }); },
     podpisz(t) { tekst.textContent = t; },
+    wstrzymaj(tak) { platki.wstrzymaj(tak); smugi.wstrzymaj(tak); },
     widok(ktory) {
       // Przyciski, warstwy i legenda leżą na mapie, więc kraj ma się zmieścić między nimi.
       if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: telefon.matches ? { top: 10, bottom: 16, left: 12, right: 12 } : maly() ? { top: 56, bottom: 60, left: 16, right: 48 } : { top: 56, bottom: 60, left: 16, right: 90 } });

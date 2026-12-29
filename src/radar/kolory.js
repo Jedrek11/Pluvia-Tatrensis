@@ -77,4 +77,7 @@ const css = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
 export const kolorMm = (mmh) => css(barwa(opad, koduj(mmh)));
 export const kolorSumy = (mm) => css(barwa(suma, mm));
 export const kolorTemp = (t) => css(barwa(TEMP, t));
+// Krzywa temperatury leży na gładkim tle, więc zero nie może być na niej białe.
+const CIEPLO = [[-20, [116, 104, 226]], [-8, [82, 130, 236]], [0, [64, 170, 222]], [7, [62, 186, 146]], [15, [226, 176, 58]], [25, [236, 112, 66]], [35, [206, 48, 72]]];
+export const kolorCiepla = (t) => css(barwa(CIEPLO, t));
 export const kolorWiatru = (kmh) => css(barwa(wiatr, Math.max(15, kmh)));

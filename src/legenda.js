@@ -13,19 +13,25 @@ const znak = (sciezka) => {
 const KROPLE = 'M6 3 4 9M12 6l-2 6';
 const PLATEK = 'M8 1.5v13M2.4 4.7l11.2 6.6M13.6 4.7 2.4 11.3M6 2.8l2 1.7 2-1.7M6 13.2l2-1.7 2 1.7';
 
+/** Pasek z tymi samymi barwami co mapa. Każdy kolor wypada dokładnie pod swoją liczbą. */
+const rampa = (progi, kolor) => el('div.legenda-rampa', { style: `--ile:${progi.length};--rampa:linear-gradient(90deg, ${progi.map((v, i) => `${kolor(v)} ${(((i + 0.5) / progi.length) * 100).toFixed(1)}%`).join()})` });
+
 /** Te same kolory czytamy dwojako: krople to mm deszczu, płatki to cm śniegu. */
 const opad = ({ snieg, modele, stacje }) => [
-  el('div.legenda-deszcz', {}, znak(KROPLE), PROGI.map((mm) => el('span', { style: `--barwa:${kolorMm(mm)}` }, liczba(mm))), el('b', {}, 'mm na godz.')),
-  snieg && el('div.legenda-snieg', {}, znak(PLATEK), PROGI.map((mm) => el('span', {}, liczba(mm * CM_NA_MM))), el('b', {}, 'cm na godz.')),
+  el('div.legenda-rzad', {}, znak(KROPLE), PROGI.map((mm) => el('span', {}, liczba(mm))), el('b', {}, 'mm na godz.')),
+  rampa(PROGI, kolorMm),
+  snieg && el('div.legenda-rzad', {}, znak(PLATEK), PROGI.map((mm) => el('span', {}, liczba(mm * CM_NA_MM))), el('b', {}, 'cm na godz.')),
   modele && el('div.legenda-dodatek', {}, el('i', { style: `background:rgb(${KOLOR_MODELU} / .6)` }), 'według prognozy'),
   stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja'), 'zmierzone: pada'),
 ];
 const suma = () => [
-  el('div.legenda-deszcz', {}, znak(KROPLE), PROGI_SUMY.map((mm) => el('span', { style: `--barwa:${kolorSumy(mm)}` }, mm)), el('b', {}, 'mm')),
-  el('div.legenda-snieg', {}, znak(PLATEK), PROGI_SUMY.map((mm) => el('span', {}, liczba(mm * CM_NA_MM, mm < 10 ? 1 : 0))), el('b', {}, 'cm')),
+  el('div.legenda-rzad', {}, znak(KROPLE), PROGI_SUMY.map((mm) => el('span', {}, mm)), el('b', {}, 'mm')),
+  rampa(PROGI_SUMY, kolorSumy),
+  el('div.legenda-rzad', {}, znak(PLATEK), PROGI_SUMY.map((mm) => el('span', {}, liczba(mm * CM_NA_MM, mm < 10 ? 1 : 0))), el('b', {}, 'cm')),
 ];
 const pole = ({ progi, kolor, jedn, nazwa }, { stacje }) => [
-  el('div.legenda-deszcz', { 'aria-label': nazwa }, progi.map((v) => el('span', { style: `--barwa:${kolor(v)}` }, String(v).replace('-', '−'))), el('b', {}, jedn)),
+  el('div.legenda-rzad', { 'aria-label': nazwa }, progi.map((v) => el('span', {}, String(v).replace('-', '−'))), el('b', {}, jedn)),
+  rampa(progi, kolor),
   stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja', { style: `background:${kolor(progi[1])}` }), 'zmierzone'),
 ];
 

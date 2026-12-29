@@ -29,7 +29,7 @@ void main() { float a = u_kolor.a * v_kryje * (1. - smoothstep(.45, 1., abs(v_bo
 
 export function stworzSmugi(mapa) {
   const bezRuchu = matchMedia('(prefers-reduced-motion: reduce)');
-  let pole = null, noc = true, gl, program, vao, bufor, miejsca = {}, ile = 0, budzik = 0, ostatni = 0, powiekszenie = null;
+  let pole = null, noc = true, gl, program, vao, bufor, miejsca = {}, ile = 0, budzik = 0, stoi = false, ostatni = 0, powiekszenie = null;
   let x = [], y = [], wiek, zycie, dane = new Float32Array();
 
   function wiatr(mx, my) {
@@ -135,13 +135,14 @@ export function stworzSmugi(mapa) {
       gl.bufferData(gl.ARRAY_BUFFER, dane, gl.DYNAMIC_DRAW);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ile * (OGON - 1));
       gl.bindVertexArray(null);
-      if (!budzik && !bezRuchu.matches) budzik = setTimeout(() => { budzik = 0; mapa.triggerRepaint(); }, KROK);
+      if (!budzik && !stoi && !bezRuchu.matches) budzik = setTimeout(() => { budzik = 0; mapa.triggerRepaint(); }, KROK);
     },
   };
   mapa.on('resize', () => { powiekszenie = null; });
   return {
     warstwa,
     /** Pole wiatru {u, v} albo null, żeby schować smugi. */
+    wstrzymaj(tak) { stoi = tak; if (!tak) mapa.triggerRepaint(); },
     pokaz(nowe) { if (!pole && nowe) powiekszenie = null; pole = nowe; mapa.triggerRepaint(); },
     motyw(m) { noc = m === 'noc'; },
     ile: () => (pole ? ile : 0),

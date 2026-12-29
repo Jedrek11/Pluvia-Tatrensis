@@ -3,6 +3,7 @@
 import { el, godzina, liczba, nazwaDnia, dataDnia, stopnie, MIN } from './pomoc.js';
 import { ikona, niebo } from './ikony.js';
 import { ilosc, rodzajGodziny } from './opad.js';
+import { stworzNiebo } from './niebo.js';
 
 const GODZ = 60 * MIN;
 const DNI = 5;
@@ -74,23 +75,35 @@ export function sumaDnia(rzad, dzien) {
 
 // Tak samo jak na osi czasu pod mapą: mżawkę widać, a ulewa mieści się w ramce.
 const wysokosc = (mm) => Math.min(100, 22 + 26 * Math.log2(1 + mm));
-const klasaOpadu = (co) => (co === 'śnieg' ? 'snieg' : co === 'deszcz ze śniegiem' ? 'mieszany' : 'deszcz');
+
+/** Pogoda na niebie nad wykresami: średnia z tego, co mówią prognozy. Pada tylko wtedy, gdy mówi tak i napis. */
+function pogoda(dane, i, { stan, s }) {
+  const g = dane.rzedy.map((r) => r.godziny[i]).filter(Boolean), srednio = (t) => (t.length ? t.reduce((a, b) => a + b, 0) / t.length : null);
+  const pewne = stan === 'pada' || stan === 'moze', chmury = srednio(g.map((x) => x.chmury).filter((x) => x != null)) ?? 60;
+  return {
+    mm: pewne ? srednio(g.filter(pada).map((x) => x.opad)) : 0, snieg: 1 - s.deszczu, chmury: pewne ? Math.max(75, chmury) : chmury,
+    wiatr: srednio(g.map((x) => x.porywy).filter((x) => x != null)) ?? 10, mgla: g.filter((x) => x.kod === 45 || x.kod === 48).length * 2 > g.length ? 1 : 0,
+    burza: pewne && g.filter((x) => x.kod >= 95).length * 2 > g.length,
+  };
+}
 
 export function stworzPorownanie(okno) {
-  let dane = null, kursor = 0, dzien = null, miejsce = '', zywe = [], pokazane = '';
+  let dane = null, kursor = 0, dzien = null, miejsce = {}, zywe = [], pokazane = '';
 
   const tytul = el('h2.por-tytul', { id: 'por-tytul' });
   const zamknij = el('button.por-zamknij', { type: 'button', 'aria-label': 'Zamknij porównanie', onclick: () => okno.close() });
   const czas = el('span.por-czas'), glowne = el('strong.por-glowne'), drugie = el('span.por-drugie'), temp = el('span.por-temp');
-  const tablica = el('div.por-tablica', {}, el('div.por-opad', { 'aria-hidden': 'true' }), czas, glowne, temp, drugie);
+  const tablica = el('div.por-tablica', {}, czas, glowne, temp, drugie);
   const calosc = el('button.por-calosc', { type: 'button', onclick: () => przybliz(null) }, 'Całe 5 dni');
   const zakladki = el('div.por-dni', { role: 'group', 'aria-label': 'Przybliż dzień' });
   const dymek = el('span.por-dymek');
   const os = el('div.por-wnetrze');
+  // Nad wykresami to samo niebo co w panelu, tylko dla godziny pod palcem: słońce wędruje nad granią razem z kursorem.
+  const plotno = el('canvas', { 'aria-hidden': 'true' });
   const siatka = el('div.por-siatka', { role: 'slider', tabindex: 0, 'aria-label': 'Godzina prognozy' });
   okno.append(
     el('div.por-gora', {},
-      el('header.por-naglowek', {}, tytul, zamknij), tablica,
+      el('div.por-niebo', {}, plotno, el('header.por-naglowek', {}, tytul, zamknij), tablica),
       el('div.por-rzad.por-nawigacja', {}, el('div.por-opis', {}, calosc), zakladki),
       el('div.por-rzad.por-os', {}, el('div.por-opis'), el('div.por-dymki', {}, el('div.por-tor', {}, os), dymek))),
     siatka,
@@ -98,6 +111,8 @@ export function stworzPorownanie(okno) {
       el('span.por-klucz', {}, el('i.deszcz'), 'deszcz, mm'), el('span.por-klucz', {}, el('i.snieg'), 'śnieg, cm'),
       el('span', {}, 'Im wyższy słupek, tym mocniej pada w danej godzinie.')),
   );
+
+  const obraz = stworzNiebo(plotno);
 
   const okres = () => (dzien == null ? { od: 0, do: dane.godziny.length } : dane.dni[dzien]);
 
@@ -129,7 +144,7 @@ export function stworzPorownanie(okno) {
     okno.style.setProperty('--k', kursor / T);
     okno.style.setProperty('--x', proc((kursor + 0.5 - o.od) / (o.do - o.od)));
     const w = odpowiedz(dane, kursor);
-    tablica.className = `por-tablica ${w.stan}${w.s.ile && w.stan !== 'sucho' ? ` leci-${klasaOpadu(w.s.co)}` : ''}`;
+    obraz.pokaz({ ms: ms + GODZ / 2, lat: miejsce.lat, lon: miejsce.lon, ...pogoda(dane, kursor, w) });
     czas.textContent = `${kursor === dane.teraz ? 'Teraz, ' : ''}${nazwaDnia(ms)}, ${godzina(ms)}`;
     glowne.textContent = w.glowne;
     drugie.textContent = w.drugie.replace(/(\d) (mm|cm)/g, '$1\u00a0$2');
@@ -239,21 +254,21 @@ export function stworzPorownanie(okno) {
   addEventListener('popstate', () => { if (okno.open) okno.close(); });
   okno.addEventListener('close', () => { if (history.state?.porownanie) history.back(); });
 
-  function dane_(zrodla, teraz, nazwa) {
+  function dane_(zrodla, teraz, cel) {
     const ms = dane?.godziny[kursor];
-    miejsce = nazwa;
+    miejsce = cel;
     dane = przygotuj(zrodla, teraz);
     const i = ms == null ? -1 : dane.godziny.indexOf(ms);
-    tytul.replaceChildren('Porównanie', el('span.dlugi', {}, ' prognoz'), `: ${miejsce}`);
+    tytul.replaceChildren('Porównanie', el('span.dlugi', {}, ' prognoz'), `: ${miejsce.nazwa}`);
     narysuj();
     ustawOkno();
     wskaz(i < 0 ? dane.teraz : i);
   }
   return {
     /** dzienMs: od razu przybliża ten dzień. */
-    otworz(zrodla, teraz, nazwa, dzienMs) {
+    otworz(zrodla, teraz, cel, dzienMs) {
       dane = null; dzien = null;
-      dane_(zrodla, teraz, nazwa);
+      dane_(zrodla, teraz, cel);
       if (dzienMs != null) przybliz(dane.dni.findIndex((d) => d.d === dataDnia(dzienMs)));
       okno.classList.add('wchodzi');
       setTimeout(() => okno.classList.remove('wchodzi'), 900);
@@ -263,6 +278,7 @@ export function stworzPorownanie(okno) {
       history.pushState({ porownanie: true }, '');
     },
     /** Nowe prognozy przy otwartym oknie: zostajemy przy tej samej godzinie i przybliżeniu. */
-    odswiez(zrodla, teraz, nazwa) { if (okno.open) dane_(zrodla, teraz, nazwa); },
+    odswiez(zrodla, teraz, cel) { if (okno.open) dane_(zrodla, teraz, cel); },
+    przemaluj: () => obraz.przemaluj(),
   };
 }

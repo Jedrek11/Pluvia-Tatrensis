@@ -125,7 +125,7 @@ export function pokazPory(kontener, dni, teraz, { lawinowy, ostrzezenia }, naWyb
   kontener.replaceChildren(
     el('h2', {}, 'Kiedy wyjść'),
     ...(ostrzezenia === 'nieznane' ? [el('p.pora-uwaga', {}, 'Uwaga: nie udało się sprawdzić ostrzeżeń, więc tutaj ich nie ma.')] : []),
-    ...dni.map((d) => {
+    el('div.pory-lista', {}, dni.map((d) => {
       const { glowne, reszta } = opisPory(d);
       return el('button.pora', { type: 'button', onclick: () => naWybor(d.godziny[d.okno?.od ?? 0].ms) },
         el('span.pora-opis', {}, el('b', {}, nazwa(d.godziny[0].ms)), ` ${glowne}`),
@@ -133,7 +133,7 @@ export function pokazPory(kontener, dni, teraz, { lawinowy, ostrzezenia }, naWyb
         el('span.pora-pasek', { 'aria-hidden': 'true' }, d.godziny.map((g, i) => el(`i.ocena-${g.ocena}`, { title: `${godzina(g.ms)}: ${NAPISY[g.ocena]}${g.powody.length ? `, ${powody([g]).join(', ')}` : ''}` },
           i % 3 === 0 && el('span', {}, godzina(g.ms).slice(0, 2).replace(/^0/, ''))))),
         d.izoterma != null && el('span.pora-zero', {}, d.izoterma < 300 ? 'mróz wszędzie' : `mróz od ok. ${Math.round(d.izoterma / 50) * 50} m w górę`));
-    }),
+    })),
     el('p.wskazowka', {}, 'To tylko pogoda za dnia. Lawiny sprawdź osobno', lawinowy >= 3 ? `, dziś zagrożenie sięga ${lawinowy} w skali do 5.` : '.'),
   );
 }

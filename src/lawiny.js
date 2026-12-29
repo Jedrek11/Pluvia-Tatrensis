@@ -8,7 +8,7 @@ export const wTatrach = ({ lat, lon }) => lat > 49.08 && lat < 49.36 && lon > 19
 /** Latem nikt komunikatów nie wydaje, więc brak danych to wtedy nic dziwnego. */
 const zima = (ms) => { const m = new Date(ms).getUTCMonth(); return m >= 10 || m <= 4; };
 
-const doKiedy = (ms, teraz) => (dataDnia(ms) === dataDnia(teraz) || ms - teraz < 8 * 60 * MIN ? `do ${godzina(ms)}` : dataDnia(ms) === dataDnia(teraz + DOBA) ? `do jutra, ${godzina(ms)}` : `do ${dataDnia(ms)}`);
+const doKiedy = (ms, teraz) => (godzina(ms) === '00:00' && ms - teraz < DOBA ? 'do północy' : dataDnia(ms) === dataDnia(teraz) || ms - teraz < 8 * 60 * MIN ? `do ${godzina(ms)}` : dataDnia(ms) === dataDnia(teraz + DOBA) ? `do jutra, ${godzina(ms)}` : `do ${dataDnia(ms)}`);
 
 /** Najwyższy obowiązujący stopień po obu stronach Tatr albo 0. */
 export const najwyzszyStopien = (dane, cel, teraz) => (!wTatrach(cel) ? 0

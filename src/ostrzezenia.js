@@ -57,12 +57,15 @@ export async function okolica({ lat, lon }, signal) {
   return wynik;
 }
 
+const DZIEN = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'], DO_DNIA = ['niedzieli', 'poniedziałku', 'wtorku', 'środy', 'czwartku', 'piątku', 'soboty'];
 function kiedy({ od, do: koniec }, teraz) {
-  const dzien = (ms) => (dataDnia(ms) === dataDnia(teraz) ? 'dziś' : dataDnia(ms) === dataDnia(teraz + 24 * GODZ) ? 'jutro'
-    : new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'short', day: 'numeric', month: 'numeric' }).format(ms));
-  const doKiedy = dataDnia(koniec) === dataDnia(teraz) ? `do ${godzina(koniec)}` : `do ${dzien(koniec).replace('jutro', 'jutra')}, ${godzina(koniec)}`;
+  const dzien = (ms, nazwy, jutro) => {
+    const d = dataDnia(ms);
+    return d === dataDnia(teraz) ? 'dziś' : d === dataDnia(teraz + 24 * GODZ) ? jutro : `${nazwy[new Date(d).getUTCDay()]} ${+d.slice(8)}.${d.slice(5, 7)}`;
+  };
+  const doKiedy = dataDnia(koniec) === dataDnia(teraz) ? `do ${godzina(koniec)}` : `do ${dzien(koniec, DO_DNIA, 'jutra')}, ${godzina(koniec)}`;
   if (od <= teraz) return `trwa ${doKiedy}`;
-  return dataDnia(od) === dataDnia(koniec) ? `${dzien(od)} ${godzina(od)}–${godzina(koniec)}` : `${dzien(od)} od ${godzina(od)} ${doKiedy}`;
+  return `${dzien(od, DZIEN, 'jutro')}, ${dataDnia(od) === dataDnia(koniec) ? `${godzina(od)}–${godzina(koniec)}` : `od ${godzina(od)} ${doKiedy}`}`;
 }
 
 /** Zdanie o tym, czego o ostrzeżeniach nie wiemy, albo null. */
@@ -78,8 +81,9 @@ export function pokazOstrzezenia(kontener, lista, teraz, dane, wiadomo) {
   kontener.hidden = !lista.length && !uwaga;
   const wiersz = (o) => el(`details.ostrzezenie.stopien-${o.stopien}`, {},
     el('summary', {}, ikona('ostrzezenie'),
-      el('span', {}, el('b', {}, `${o.nazwa}${o.wiatr ? ` do ${o.wiatr.at(-1)} km/h` : ''}`), el('span.ostrzezenie-stopien', {}, `stopień ${o.stopien} z 3`),
-        el('span.ostrzezenie-kiedy', {}, `${o.obok ? (o.kod.startsWith('SK') ? 'Słowacka strona Tatr, ' : 'Polska strona Tatr, ') : ''}${kiedy(o, teraz)}`))),
+      el('span', {}, el('b', {}, `${o.nazwa}${o.wiatr ? ` do\u00a0${o.wiatr.at(-1)}\u00a0km/h` : ''}`),
+        el('span.ostrzezenie-kiedy', {}, kiedy(o, teraz)),
+        el('span.ostrzezenie-kiedy', {}, `stopień ${o.stopien} z 3${o.obok ? (o.kod.startsWith('SK') ? ', słowacka strona Tatr' : ', polska strona Tatr') : ''}`))),
     el('p', { lang: o.kod.startsWith('SK') ? 'sk' : 'pl' }, o.opis),
     el('p', {}, el('a', { href: o.kod.startsWith('SK') ? 'https://www.shmu.sk/sk/?page=987' : 'https://meteo.imgw.pl/dyn/?osmet=true', target: '_blank', rel: 'noreferrer' }, `Komunikat ${o.kod.startsWith('SK') ? 'SHMÚ' : 'IMGW'}, powiat ${o.obszar}`)));
   // Od razu widać najsilniejsze, reszta czeka pod jednym wierszem.

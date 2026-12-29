@@ -10,7 +10,7 @@ const znaSuwak = () => { try { return localStorage.getItem(KLUCZ) === 'tak'; } c
 export function stworzUchwyt(tor, { ile, numer, wybierz, wazny, naChwyt }) {
   const obrazek = el('span.uchwyt-ikona'), napis = el('span.uchwyt-czas');
   const uchwyt = el('div.uchwyt', { 'aria-hidden': 'true' },
-    el('div.uchwyt-cialo', {}, el('i.grot.lewy'), el('span.uchwyt-srodek', {}, obrazek, napis), el('i.grot.prawy')));
+    el('div.uchwyt-cialo.na-jasnym', {}, el('i.grot.lewy'), el('span.uchwyt-srodek', {}, obrazek, napis), el('i.grot.prawy')));
   tor.append(uchwyt);
   if (!znaSuwak()) tor.classList.add('zacheca');
 
@@ -84,6 +84,8 @@ export function stworzUchwyt(tor, { ile, numer, wybierz, wazny, naChwyt }) {
       if (!chwyt?.ruszyl) naMiejsce();
       napis.textContent = o.czas;
       uchwyt.dataset.stan = o.stan ?? '';
+      const ciemny = o.stan === 'pada' || o.stan === 'moze';
+      uchwyt.firstChild.classList.toggle('na-ciemnym', ciemny); uchwyt.firstChild.classList.toggle('na-jasnym', !ciemny);
       uchwyt.classList.toggle('poczatek', numer() === 0);
       uchwyt.classList.toggle('koniec', numer() === ile() - 1);
       // Słowo, na które najeżdża żeton, znika w całości zamiast wystawać kawałkiem.

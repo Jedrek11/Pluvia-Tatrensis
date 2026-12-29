@@ -4,7 +4,8 @@ import { ikona, niebo } from './ikony.js';
 import { ilosc } from './opad.js';
 import { przygotuj, sumaDnia } from './porownanie.js';
 
-const skrot = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'short', day: 'numeric' });
+const skrot = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'short' }), numer = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric' });
+const nazwaKafla = (ms) => skrot.format(ms).replace('.', '').replace(/^./, (c) => c.toUpperCase());
 
 /** Obrazek dnia: gdy pada przez co najmniej dwie godziny, liczy się opad, inaczej niebo za dnia. */
 function obrazek(godziny) {
@@ -37,10 +38,11 @@ export function pokazDni(kontener, dni, teraz, naWybor) {
   kontener.replaceChildren(...dni.filter((d) => d.zrodlo).map((d) => {
     const dzis = dataDnia(d.ms) === dataDnia(teraz);
     return el('button.dzien-kafel', { type: 'button', title: `Prognoza ${d.zrodlo.nazwa}`, onclick: () => naWybor(d) },
-      el('span.dzien-nazwa', {}, dzis ? 'Dziś' : skrot.format(d.ms)),
+      el('span.dzien-nazwa', {}, dzis ? 'Dziś' : nazwaKafla(d.ms), ' ', el('small', {}, numer.format(d.ms))),
       ikona(d.obrazek),
-      el('span.dzien-temp', {}, el('b', {}, stopnie(d.tMax)), ` ${stopnie(d.tMin)}`),
-      el(`span.dzien-opad${d.snieg > d.deszcz ? '.snieg-napis' : ''}`, {}, ilosc(d) || 'nie pada'),
-      d.porywy != null && el(`span.dzien-wiatr${d.porywy >= 60 ? '.mocny' : ''}`, {}, `wiatr ${Math.round(d.porywy)}`));
+      el('b.dzien-max', { title: 'Najcieplej' }, stopnie(d.tMax)),
+      el('span.dzien-min', { title: 'Najzimniej' }, stopnie(d.tMin)),
+      el(ilosc(d) ? 'span.dzien-opad' : 'span.dzien-opad.nic', {}, (ilosc(d) || 'nie pada').split(' + ').map((t) => el('span', {}, t))),
+      el(`span.dzien-wiatr${d.porywy >= 60 ? '.mocny' : ''}`, { title: 'Najsilniejszy wiatr' }, ...(d.porywy == null ? [] : [ikona('wiatr'), `${Math.round(d.porywy)}`, el('small', {}, 'km/h')])));
   }));
 }

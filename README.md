@@ -40,12 +40,27 @@ Przez zwykłe http przeglądarka nie pozwala na pracę bez zasięgu, własne po�
 - **Najbliższa godzina** pokazuje radar: co było godzinę temu, co jest teraz i co będzie za godzinę, co 5 minut. **Na 3 dni** pokazuje model ALADIN godzina po godzinie.
 - Czas przesuwa się uchwytem na osi (`src/uchwyt.js`). Pokazuje godzinę i pogodę, robi się niebieski, gdy ma padać, a na Androidzie lekko drga co krok. Kto go jeszcze nie ruszał, temu kilka razy sam się zakołysze.
 - Warstwy: czy pada, ile spadnie (deszcz i śnieg od teraz do wybranej godziny), wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
-- Tryb nocny jest domyślny. Przełącznik przy wyszukiwarce włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
+- Tryb nocny jest domyślny. Przełącznik obok godziny danych włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
 - Na komputerze wartość widać od razu pod myszką, a spacja odtwarza mapę.
 - Gwiazdka zapisuje miejsce w „Moich”. Cel jest też w adresie strony (`#49.2992/19.9496`), więc link prowadzi prosto do niego.
 - Pola modelu czyta serwer (`worker/model.js`) i wysyła pocięte do naszej mapy, od 17 do ok. 150 kB na godzinę i warstwę.
 
 - Kółka na mapach wiatru i temperatury to pomiary ze stacji w tych samych barwach co model, więc widać, gdzie model się myli.
+
+## Niebo nad granią
+
+Odpowiedź stoi na tle nieba nad Tatrami widzianymi z Gubałówki (`src/niebo.js`). To nie jest ozdobny obrazek, tylko pogoda o wybranej godzinie.
+
+- Słońce i księżyc (razem z fazą) stoją tam, gdzie naprawdę (`src/slonce.js`), a w poziomie są trochę ściśnięte, żeby zmieściły się w pasku. Chmur jest tyle, ile w prognozie, a gdy ma padać, to pada deszcz albo śnieg.
+- Grań jest policzona z modelu terenu: `python scripts/gran.py` zapisuje `src/gran.js`. Śnieg leży na niej od listopada do maja, to umowne.
+- To samo niebo jest nad porównaniem prognoz i zmienia się razem z godziną pod palcem.
+- Lewa strona jest przyciemniona, żeby biały napis dało się czytać także w południe. Rysowanie staje, gdy nieba nie widać, a przy włączonym „mniej ruchu” obraz jest nieruchomy.
+
+## Wygląd
+
+- Barwy, zaokrąglenia (`--r1`, `--r2`, `--r3`) i kolory ikon (`--i-…`) są na początku `src/style.css`, osobno dla nocy i dnia. Klasy `.na-jasnym` i `.na-ciemnym` wymuszają ikony na jasne albo ciemne tło bez względu na motyw.
+- Ikony pogody (`src/ikony.js`) są kolorowe i dwutonowe, ikony guzików rysuje jedna kreska.
+- Mapa jest tym jaśniejsza, im wyżej (`wysokosci` w `src/mapa.js`), więc Tatry widać bez żadnej warstwy.
 
 ## Telefon
 
@@ -114,7 +129,7 @@ Guzik „Porównaj na 5 dni” otwiera wszystkie źródła pod sobą (`src/porow
 - Przesuń myszką albo palcem po wykresach: godzina i odpowiedź u góry zmieniają się od razu.
 - Klik w dzień (albo dwuklik w wykres) przybliża go do pojedynczych godzin. Drugi klik wraca do 5 dni.
 - Na klawiaturze strzałki przesuwają o godzinę, a Page Up i Page Down o dobę. Esc zamyka.
-- „Zgoda modeli” pokazuje, ile źródeł widzi opad w danej godzinie. Suma dnia pojawia się tylko wtedy, gdy model obejmuje cały dzień.
+- Wiersz „Razem” pokazuje, ile źródeł widzi opad w danej godzinie. Suma dnia pojawia się tylko wtedy, gdy model obejmuje cały dzień.
 
 ## meteoblue
 

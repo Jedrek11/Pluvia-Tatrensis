@@ -24,6 +24,7 @@ import { pokazLawiny, najwyzszyStopien } from './lawiny.js';
 import { pory, pokazPory } from './pora.js';
 import { stworzSzukanie } from './szukaj.js';
 import { slonce } from './slonce.js';
+import { stworzNiebo } from './niebo.js';
 import { ikona, rodzaj } from './ikony.js';
 import { doPiksela, wSiatce, SZER, PROG, BRAK, NAJDALEJ, dekoduj } from './radar/siatka.js';
 import { kolorMm, kolorTemp, kolorWiatru, KOLOR_MODELU } from './radar/kolory.js';
@@ -86,9 +87,10 @@ const mapa = stworzMape($('mapa'), { cel: stan.cel, motyw: motyw(), naCel: (c) =
 const model = stworzModel({ naJest: (warstwa, ms) => { stan.gotowe.add(`${warstwa}/${ms}`); zaplanuj(); } });
 const legenda = stworzLegende($('legenda'));
 const os = stworzOs($('czas'), { naZmiane: () => pokazMape(), naTryb: ustawTryb, naOpis: (o) => { ogladany = o; rysujMini(); } });
+const niebo = stworzNiebo($('niebo'));
 let ogladany = null, odpowiedz = null; // chwila z suwaka i odpowiedź na „czy będzie padać”
 const porownanie = stworzPorownanie($('porownanie'));
-const doPorownania = () => [stan.zrodla, stan.teraz, stan.cel.nazwa ?? 'wybrane miejsce'];
+const doPorownania = () => [stan.zrodla, stan.teraz, { ...stan.cel, nazwa: stan.cel.nazwa ?? 'wybrane miejsce' }];
 const aladin = () => stan.zrodla.find((z) => z.id === ALADIN);
 const piksel = ({ lon, lat }) => { const [k, w] = doPiksela(lon, lat).map(Math.round); return w * SZER + k; };
 
@@ -242,7 +244,19 @@ function rysujMini() {
   $('mini-gdzie').textContent = `${stan.cel.nazwa ?? 'Wybrane miejsce'}, ${stare || (teraz ? `teraz ${czas}` : `${kiedy} ${czas}`)}`;
   const tekst = teraz ? odpowiedz.glowne : co;
   $('mini-co').textContent = tekst[0].toUpperCase() + tekst.slice(1);
+  $('mini-co').style.setProperty('--znaki', tekst.length); // długi napis dostaje mniejsze litery, zamiast się ucinać
   $('mini').className = teraz ? odpowiedz.stan : jak ?? 'inne';
+  niebo.pokaz(pogodaChwili());
+}
+/** Pogoda o oglądanej godzinie dla rysunku nieba. Deszcz i śnieg z tego samego miejsca co napis, chmury i wiatr z prognozy. */
+function pogodaChwili() {
+  const ms = os.wybrany(), g = godzinaAladina(ms) ?? wybraneZrodlo()?.godziny.find((x) => x.ms <= ms && ms < x.ms + GODZ);
+  const { mm, co } = ogladany.opad ?? { mm: g?.opad ?? 0, co: g?.snieg > 0 ? (g.deszcz > 0 ? 'deszcz ze śniegiem' : 'śnieg') : 'deszcz' };
+  const chmury = g?.chmury ?? (g ? (g.kod <= 1 ? 10 : g.kod === 2 ? 45 : 90) : 60);
+  return {
+    ms, lat: stan.cel.lat, lon: stan.cel.lon, mm, snieg: co === 'śnieg' ? 1 : co === 'deszcz' ? 0 : 0.5, chmury: mm > 0 ? Math.max(75, chmury) : chmury,
+    mgla: g && (g.kod === 45 || g.kod === 48) ? 1 : 0, wiatr: g?.porywy ?? 10, burza: g?.kod >= 95 && mm > 0,
+  };
 }
 const wybraneZrodlo = () => stan.zrodla.find((z) => z.id === stan.wybrane) ?? stan.zrodla[0];
 
@@ -319,7 +333,7 @@ function osRadaru(klatki) {
       : s.model ? `${moze} ${s.co}, ${zWody(s.model, s.co, ' na godz.')}`
       : s.gory ? `raczej ${nie}` : nie; // w górach pusty radar to jeszcze nie pewność
     const jak = !s?.punkt ? 'czeka' : s.punkt.bajt >= PROG ? 'pada' : s.model ? 'moze' : 'sucho';
-    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}`, kiedy: wzgledem, co: pada, stan: jak, ikona: znakChwili(ms[i], jak, s?.co) };
+    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}`, kiedy: wzgledem, co: pada, stan: jak, ikona: znakChwili(ms[i], jak, s?.co), opad: { mm: jak === 'pada' ? dekoduj(s.punkt.bajt) : jak === 'moze' ? s.model : 0, co: s?.co } };
   };
   const skok = (nazwa, i, od, koniec) => ({ nazwa, kiedy: godzina(ms[i]), i, od, do: koniec });
   return {
@@ -354,7 +368,7 @@ function osModelu() {
     const d = dni.find((x) => i >= x.od && i < x.do);
     const kiedy = d.nazwa.toLocaleLowerCase('pl'), co = tekstZMapy(ms[i]), pole = stan.warstwa === 'opad' && wSiatce(stan.cel.lon, stan.cel.lat) && model.podReka('opad', ms[i]);
     const jak = pole ? (pole.mapa[piksel(stan.cel)] >= PROG ? 'pada' : 'sucho') : null;
-    return { czas: godzina(ms[i]), opis: `${kiedy}, ${co}`, kiedy, co, stan: jak, ikona: znakChwili(ms[i], jak ?? 'sucho', pole && rodzajZPola(pole)(piksel(stan.cel))) };
+    return { czas: godzina(ms[i]), opis: `${kiedy}, ${co}`, kiedy, co, stan: jak, ikona: znakChwili(ms[i], jak ?? 'sucho', pole && rodzajZPola(pole)(piksel(stan.cel))), opad: pole ? { mm: jak === 'pada' ? dekoduj(pole.mapa[piksel(stan.cel)]) : 0, co: rodzajZPola(pole)(piksel(stan.cel)) } : null };
   };
   return { tryb: 'dni', ms, teraz: 0, tempo: 230, sloty, opis, skoki: dni.map((d) => ({ nazwa: d.nazwa[0].toUpperCase() + d.nazwa.slice(1), krotka: ['Dziś', 'Jutro'].includes(d.nazwa) ? null : krotkiDzien.format(ms[d.od]).replace('.', '').replace(/^./, (c) => c.toUpperCase()), i: d.i, od: d.od, do: d.do })) };
 }
@@ -578,7 +592,7 @@ function menu(otworz) {
 }
 $('guzik-warstwy').onclick = () => menu($('guzik-warstwy').getAttribute('aria-expanded') !== 'true');
 document.addEventListener('pointerdown', (e) => {
-  if ($('guzik-warstwy').getAttribute('aria-expanded') !== 'true' || e.target.closest?.('#guzik-warstwy, #warstwy, .widoki')) return;
+  if ($('guzik-warstwy').getAttribute('aria-expanded') !== 'true' || e.target.closest?.('#guzik-warstwy, .menu-mapy')) return;
   menu(false);
   if (e.target.closest?.('#mapa')) zamkniete = performance.now();
 }, true);
@@ -609,14 +623,18 @@ function podpiszMotyw() {
   $('motyw').title = opis;
 }
 $('motyw').append(ikona('slonceKsiezyc'));
-$('motyw').onclick = () => {
+function zmienMotyw() {
   ustawMotyw(motyw() === 'noc' ? 'dzien' : 'noc');
   podpiszMotyw();
   mapa.motyw(motyw());
+  niebo.przemaluj();
+  porownanie.przemaluj();
   rysujPrognoze();
   rysuj();
   pokazMape();
-};
+}
+// Noc przechodzi w dzień płynnie, o ile przeglądarka to potrafi i nikt nie prosił o mniej ruchu.
+$('motyw').onclick = () => (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition(zmienMotyw) : zmienMotyw());
 stworzSzukanie($('szukaj'), $('wyniki'), { znane: () => [...stan.moje, ...MIEJSCA], naWybor: (m) => { ustawCel(m, true); pokazSkutek(); } });
 for (const w of ['tatry', 'polska', 'slowacja']) $(`widok-${w}`).onclick = () => { mapa.widok(w); menu(false); };
 $('otworz-porownanie').onclick = () => porownanie.otworz(...doPorownania());
@@ -651,8 +669,9 @@ function odswiez(wszystko = false) {
 
 ulozTelefon({
   mini: $('mini'), czas: $('czas'), szukaj: document.querySelector('.szukaj'), oknoMapy: document.querySelector('.okno-mapy'), scena: document.querySelector('.scena'),
-  naPasek: (wys) => mapa.odstep(wys),
+  naPasek: (wys) => mapa.odstep(wys), naZasloniecie: (tak) => mapa.wstrzymaj(tak),
 });
+document.querySelector('.szukaj').prepend(ikona('lupa'));
 podpiszMotyw();
 rysujMiejsca();
 zaznaczWarstwe();

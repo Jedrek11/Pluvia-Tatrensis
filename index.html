@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pluvia: czy będzie padać w Tatrach</title>
   <meta name="description" content="Mapa pogody dla Tatr, Polski i Słowacji: gdzie pada teraz, co będzie za godzinę i przez trzy dni. Deszcz, śnieg, wiatr, temperatura i prognoza z kilku źródeł.">
-  <meta name="theme-color" content="#0c1514">
+  <meta name="theme-color" content="#0f1c22">
   <link rel="icon" href="/ikona.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -16,20 +16,23 @@
     <section class="scena" aria-label="Mapa pogody">
       <div class="okno-mapy">
         <div id="mapa"></div>
-        <div class="widoki">
-          <button type="button" id="widok-tatry">Tatry</button>
-          <button type="button" id="widok-polska">Polska</button>
-          <button type="button" id="widok-slowacja">Słowacja</button>
+        <button type="button" id="guzik-warstwy" aria-expanded="false" aria-controls="menu-mapy"></button>
+        <div class="menu-mapy" id="menu-mapy">
+          <div class="widoki">
+            <button type="button" id="widok-tatry">Tatry</button>
+            <button type="button" id="widok-polska">Polska</button>
+            <button type="button" id="widok-slowacja">Słowacja</button>
+          </div>
+          <div id="warstwy" class="warstwy" role="radiogroup" aria-label="Co pokazać na mapie"></div>
+          <div id="legenda" class="legenda" role="img" aria-label="Legenda mapy"></div>
         </div>
-        <button type="button" id="guzik-warstwy" aria-expanded="false" aria-controls="warstwy"></button>
-        <div id="warstwy" class="warstwy" role="radiogroup" aria-label="Co pokazać na mapie"></div>
-        <div id="legenda" class="legenda" role="img" aria-label="Legenda mapy"></div>
       </div>
       <div id="czas" role="group" aria-label="Oś czasu"></div>
     </section>
 
     <aside class="panel">
       <button type="button" id="mini" aria-expanded="false">
+        <canvas id="niebo" aria-hidden="true"></canvas>
         <span class="mini-tekst"><span id="mini-gdzie"></span><strong id="mini-co">Sprawdzam pogodę</strong></span>
         <span id="mini-alarm" hidden></span>
         <span class="mini-strzalka" aria-hidden="true"></span>
@@ -43,7 +46,7 @@
       <p id="bez-sieci" role="status" hidden></p>
 
       <div class="szukaj">
-        <input type="search" id="szukaj" placeholder="Szukaj miasta, wsi albo szczytu" aria-label="Szukaj miejsca" role="combobox" aria-expanded="false" aria-controls="wyniki" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <input type="search" id="szukaj" placeholder="Szukaj miejsca" aria-label="Szukaj miejsca" role="combobox" aria-expanded="false" aria-controls="wyniki" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">
         <ul id="wyniki" role="listbox" aria-label="Znalezione miejsca" hidden></ul>
       </div>
 
@@ -58,8 +61,10 @@
         <p id="polozenie"></p>
         <div id="werdykt" aria-live="polite"></div>
         <div id="dni" role="group" aria-label="Najbliższe dni"></div>
-        <div id="ostrzezenia" hidden></div>
-        <div id="lawiny" hidden></div>
+        <div class="alarmy">
+          <div id="ostrzezenia" hidden></div>
+          <div id="lawiny" hidden></div>
+        </div>
         <div id="pory" role="group" aria-label="Kiedy wyjść" hidden></div>
         <p class="wskazowka">Wskaż na mapie miejsce, które Cię interesuje, albo wybierz:</p>
         <div id="miejsca"></div>

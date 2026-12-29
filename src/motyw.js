@@ -1,7 +1,7 @@
 // Noc jest domyślna, a wybór zostaje w przeglądarce. Atrybut na <html> ustawia już index.html, żeby nic nie mignęło.
 import { wybierzKolory } from './radar/kolory.js';
 
-const PASEK = { noc: '#0c1514', dzien: '#17493a' };
+const PASEK = { noc: '#0f1c22', dzien: '#e7edee' };
 export const motyw = () => document.documentElement.dataset.motyw;
 
 export function ustawMotyw(m) {
