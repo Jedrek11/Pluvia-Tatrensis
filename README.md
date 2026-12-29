@@ -38,6 +38,7 @@ Przez zwykłe http przeglądarka nie pozwala na pracę bez zasięgu, własne po�
 ## Mapa
 
 - **Najbliższa godzina** pokazuje radar: co było godzinę temu, co jest teraz i co będzie za godzinę, co 5 minut. **Na 3 dni** pokazuje model ALADIN godzina po godzinie.
+- Czas przesuwa się uchwytem na osi (`src/uchwyt.js`). Pokazuje godzinę i pogodę, robi się niebieski, gdy ma padać, a na Androidzie lekko drga co krok. Kto go jeszcze nie ruszał, temu kilka razy sam się zakołysze.
 - Warstwy: czy pada, ile spadnie (deszcz i śnieg od teraz do wybranej godziny), wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
 - Tryb nocny jest domyślny. Przełącznik przy wyszukiwarce włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
 - Na komputerze wartość widać od razu pod myszką, a spacja odtwarza mapę.

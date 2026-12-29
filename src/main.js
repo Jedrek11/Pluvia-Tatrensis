@@ -24,7 +24,7 @@ import { pokazLawiny, najwyzszyStopien } from './lawiny.js';
 import { pory, pokazPory } from './pora.js';
 import { stworzSzukanie } from './szukaj.js';
 import { slonce } from './slonce.js';
-import { ikona } from './ikony.js';
+import { ikona, rodzaj } from './ikony.js';
 import { doPiksela, wSiatce, SZER, PROG, BRAK, NAJDALEJ, dekoduj } from './radar/siatka.js';
 import { kolorMm, kolorTemp, kolorWiatru, KOLOR_MODELU } from './radar/kolory.js';
 import { wPunkcie } from './radar/nowcast.js';
@@ -285,6 +285,15 @@ function tekstZMapy(ms) {
   return pole ? WARSTWY[stan.warstwa].tekst(pole, piksel(stan.cel)) : 'wczytuję mapę';
 }
 
+const IKONY_OPADU = { deszcz: 'deszcz', 'deszcz ze śniegiem': 'mieszany', śnieg: 'snieg' };
+/** Obrazek na uchwycie suwaka: co pada, a gdy nie pada, to jakie jest niebo. Na innych warstwach znak warstwy. */
+function znakChwili(ms, jak, co) {
+  if (stan.warstwa !== 'opad') return WARSTWY[stan.warstwa].ikona;
+  if (jak === 'czeka') return null;
+  if (jak === 'pada' || jak === 'moze') return IKONY_OPADU[co] ?? 'deszcz';
+  const g = jak === 'sucho' && godzinaAladina(ms), niebo = g && rodzaj(g.kod, g.dzien);
+  return !g ? 'chmury' : ['slonce', 'ksiezyc', 'czesc', 'czescNoc', 'mgla'].includes(niebo) ? niebo : 'chmury';
+}
 function osRadaru(klatki) {
   const ms = klatki.map((_, i) => stan.teraz + (i - SRODEK) * KROK), opad = stan.warstwa === 'opad';
   const sloty = klatki.map((s, i) => {
@@ -301,7 +310,7 @@ function osRadaru(klatki) {
   const opis = (i) => {
     const s = klatki[i], min = (i - SRODEK) * 5;
     const wzgledem = min === 0 ? 'teraz' : min < 0 ? `${min === -60 ? '1 h' : `${-min} min`} temu` : `za ${min === 60 ? '1 h' : `${min} min`}`;
-    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, ${tekstZMapy(ms[i])}`, kiedy: wzgledem, co: tekstZMapy(ms[i]) };
+    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, ${tekstZMapy(ms[i])}`, kiedy: wzgledem, co: tekstZMapy(ms[i]), ikona: znakChwili(ms[i]) };
     if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżych danych z radaru`, kiedy: wzgledem, co: 'brak świeżych danych', stan: 'czeka' };
     // Czas gramatyczny idzie za suwakiem: padało, pada, będzie padać.
     const [nie, tak, moze] = min < 0 ? ['nie padało', 'padał', 'mógł padać'] : min ? ['nie będzie padać', 'będzie padać', 'może padać'] : ['nie pada', 'pada', 'może padać'];
@@ -310,7 +319,7 @@ function osRadaru(klatki) {
       : s.model ? `${moze} ${s.co}, ${zWody(s.model, s.co, ' na godz.')}`
       : s.gory ? `raczej ${nie}` : nie; // w górach pusty radar to jeszcze nie pewność
     const jak = !s?.punkt ? 'czeka' : s.punkt.bajt >= PROG ? 'pada' : s.model ? 'moze' : 'sucho';
-    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}`, kiedy: wzgledem, co: pada, stan: jak };
+    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}`, kiedy: wzgledem, co: pada, stan: jak, ikona: znakChwili(ms[i], jak, s?.co) };
   };
   const skok = (nazwa, i, od, koniec) => ({ nazwa, kiedy: godzina(ms[i]), i, od, do: koniec });
   return {
@@ -344,7 +353,8 @@ function osModelu() {
   const opis = (i) => {
     const d = dni.find((x) => i >= x.od && i < x.do);
     const kiedy = d.nazwa.toLocaleLowerCase('pl'), co = tekstZMapy(ms[i]), pole = stan.warstwa === 'opad' && wSiatce(stan.cel.lon, stan.cel.lat) && model.podReka('opad', ms[i]);
-    return { czas: godzina(ms[i]), opis: `${kiedy}, ${co}`, kiedy, co, stan: pole ? (pole.mapa[piksel(stan.cel)] >= PROG ? 'pada' : 'sucho') : null };
+    const jak = pole ? (pole.mapa[piksel(stan.cel)] >= PROG ? 'pada' : 'sucho') : null;
+    return { czas: godzina(ms[i]), opis: `${kiedy}, ${co}`, kiedy, co, stan: jak, ikona: znakChwili(ms[i], jak ?? 'sucho', pole && rodzajZPola(pole)(piksel(stan.cel))) };
   };
   return { tryb: 'dni', ms, teraz: 0, tempo: 230, sloty, opis, skoki: dni.map((d) => ({ nazwa: d.nazwa[0].toUpperCase() + d.nazwa.slice(1), krotka: ['Dziś', 'Jutro'].includes(d.nazwa) ? null : krotkiDzien.format(ms[d.od]).replace('.', '').replace(/^./, (c) => c.toUpperCase()), i: d.i, od: d.od, do: d.do })) };
 }
