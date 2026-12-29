@@ -41,12 +41,16 @@
       <section class="miejsce" aria-labelledby="miejsce">
         <div class="tytul-z-guzikiem">
           <h1 id="miejsce">Zakopane</h1>
-          <button type="button" id="zapisz" class="okragly" aria-pressed="false"></button>
+          <span class="guziki">
+            <button type="button" id="udostepnij" class="okragly" aria-label="Wyślij link do tego miejsca" title="Wyślij link do tego miejsca"></button>
+            <button type="button" id="zapisz" class="okragly" aria-pressed="false"></button>
+          </span>
         </div>
         <p id="polozenie"></p>
         <div id="werdykt" aria-live="polite"></div>
+        <div id="dni" role="group" aria-label="Najbliższe dni"></div>
         <div id="ostrzezenia" hidden></div>
-        <div id="dni" aria-label="Najbliższe dni"></div>
+        <div id="lawiny" hidden></div>
         <p class="wskazowka">Kliknij mapę, żeby wycelować w inne miejsce, albo wybierz:</p>
         <div id="miejsca"></div>
       </section>
@@ -67,7 +71,7 @@
         <p>Płatki na mapie to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu wynika z temperatury na danej wysokości, a centymetry śniegu z radaru są przybliżone (0,7 cm na 1 mm wody).</p>
         <p>Fioletowe pola w górach to opad, którego radar nie widzi, ale przewiduje go większość modeli. To przypuszczenie, a nie pomiar: na stacjach powyżej 1000 m sprawdzało się mniej więcej w połowie przypadków.</p>
         <p>Deszcz na mapie za godzinę to przesunięcie tego, co widzi radar. Opadu, który dopiero powstanie, taka prognoza nie pokaże. Mapy na trzy dni, wiatr, temperatura i chmury pochodzą z modelu ALADIN (siatka 2,3 km).</p>
-        <p>Strona nie zastępuje komunikatów <a href="https://www.topr.pl/">TOPR</a> i <a href="https://www.hzs.sk/">HZS</a>. Przed wyjściem w góry sprawdź je oraz stopień zagrożenia lawinowego.</p>
+        <p>Strona nie zastępuje komunikatów <a href="https://www.topr.pl/">TOPR</a> i <a href="https://www.hzs.sk/">HZS</a>. Stopień zagrożenia lawinowego odczytujemy z komunikatów <a href="https://lawiny.topr.pl/">TOPR</a> i <a href="https://laviny.sk/">HZS</a>. Przed wyjściem w góry przeczytaj cały komunikat, bo liczba to za mało.</p>
         <p>Źródłem pochodzenia polskich danych radarowych i pomiarów jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy. Dane IMGW-PIB zostały przetworzone. Słowackie radary i stacje: <a href="https://opendata.shmu.sk">SHMÚ</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>), dane przetworzone. Modele i wyszukiwarka miejsc: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), w tym ALADIN czeskiej służby <a href="https://www.chmi.cz/">CHMI</a>. Ostrzeżenia: IMGW-PIB i SHMÚ przez <a href="https://meteoalarm.org/">MeteoAlarm</a>, mogą dotrzeć z opóźnieniem. Nazwy miejsc: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
       </footer>
     </aside>

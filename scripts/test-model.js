@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { doSiatki, OCZKO, OCZKO_Y, K0, W0, SZER_A, WYS_A, SZER_W, WYS_W } from '../src/model/aladin.js';
-import { opad, temp, wiatr, SZER_S, CO_ILE } from '../src/model/pola.js';
+import { opad, temp, wiatr, suma, SZER_S, CO_ILE } from '../src/model/pola.js';
 import { SZER, WYS, doPiksela, pikselDoLonLat, koduj } from '../src/radar/siatka.js';
 
 const piksel = (lon, lat) => { const [k, w] = doPiksela(lon, lat).map(Math.round); return w * SZER + k; };
@@ -48,4 +48,12 @@ test('wiatr wieje tam, dokąd trzeba', () => {
   assert.equal(w.porywy[piksel(19.95, 49.3)], 90);
   assert.equal(w.u[j], 20);
   assert.equal(w.v[j], 0);
+});
+
+test('suma dodaje godziny i dzieli wodę na deszcz i śnieg', () => {
+  const godzina = (mm, rodzaj) => { const s = new Uint8Array(2 * SZER_A * WYS_A); s.fill(koduj(mm), 0, SZER_A * WYS_A); s.fill(rodzaj, SZER_A * WYS_A); return s; };
+  const i = piksel(19.95, 49.3), w = suma([godzina(2, 2), godzina(1, 0), godzina(1, 1), godzina(0.05, 0)]);
+  assert.ok(Math.abs(w.mm[i] - 40) <= 1, `${w.mm[i]}`); // mżawka poniżej 0,1 mm się nie liczy
+  assert.ok(Math.abs(w.cm[i] - 2.5 * 7) <= 1, `${w.cm[i]}`);
+  assert.equal(suma([]).mm[i], 0);
 });

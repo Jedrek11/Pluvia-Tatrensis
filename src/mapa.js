@@ -165,7 +165,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   const piksele = new Uint32Array(obraz.data.buffer);
   const platki = stworzPlatki(mapa), smugi = stworzSmugi(mapa);
   platki.motyw(motyw); smugi.motyw(motyw);
-  let gotowa = false, etykieta = null, podpisane = [], nakladki = {};
+  let gotowa = false, etykieta = null, podpisane = [], nakladki = {}, odczyt = null;
   mapa.on('load', () => {
     mapa.addSource('pogoda', { type: 'canvas', canvas: plotno, coordinates: NAROZNIKI, animate: false });
     mapa.addLayer({ id: 'pogoda', type: 'raster', source: 'pogoda', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'wojewodztwa');
@@ -177,6 +177,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     podpisz();
   });
   function odswiez() {
+    wypiszPodglad();
     rozmyjBrzeg(piksele);
     ctx.putImageData(obraz, 0, 0);
     if (!gotowa) return;
@@ -217,6 +218,25 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   mapa.on('movestart', () => clearTimeout(odliczanie));
   mapa.on('moveend', () => niebawem(380)); // napisy pojawiają się z krótkim przenikaniem
   mapa.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) niebawem(450); });
+
+  // Pod myszką od razu widać wartość, bez klikania. Na dotyku tego nie ma, tam celuje się palcem.
+  const podglad = el('div.podglad', { hidden: true, 'aria-hidden': 'true' });
+  pojemnik.append(podglad);
+  let myszka = null;
+  function wypiszPodglad() {
+    const gdzie = myszka && odczyt && wSiatce(myszka.lngLat.lng, myszka.lngLat.lat);
+    const [k, w] = gdzie ? doPiksela(myszka.lngLat.lng, myszka.lngLat.lat).map(Math.round) : [];
+    const t = gdzie && odczyt(w * SZER + k);
+    podglad.hidden = !t;
+    if (!t) return;
+    podglad.textContent = t;
+    const zPrawej = myszka.point.x > pojemnik.clientWidth - 190;
+    podglad.style.transform = `translate(${myszka.point.x + (zPrawej ? -14 : 14)}px, ${myszka.point.y + 16}px)${zPrawej ? ' translateX(-100%)' : ''}`;
+  }
+  if (matchMedia('(hover: hover)').matches) {
+    mapa.on('mousemove', (e) => { myszka = mapa.isMoving() ? null : e; wypiszPodglad(); });
+    for (const z of ['mouseout', 'movestart']) mapa.on(z, () => { myszka = null; wypiszPodglad(); });
+  }
 
   const tekst = el('span.tabliczka-tekst');
   const znak = el('div.cel', {}, el('div.tabliczka', {}, tekst), el('div.celownik'));
@@ -259,6 +279,8 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
       smugi.pokaz(wiatr ?? null);
       odswiez();
     },
+    /** fn(numer piksela) → tekst przy myszce. */
+    odczyt(fn) { odczyt = fn; wypiszPodglad(); },
     /** fn(numer piksela, wysokość szczytu albo null) → tekst pod nazwą. */
     etykiety(fn) { etykieta = fn; wypisz(); },
     stacje(lista) {

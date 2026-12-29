@@ -20,9 +20,10 @@ export function najblizszeStacje(cel, stacje) {
 
 const wGodzinie = (z, ms) => z?.godziny.find((x) => x.ms <= ms && ms < x.ms + 60 * MIN);
 export const rodzajWCzasie = (zrodlo, ms) => rodzajGodziny(wGodzinie(zrodlo, ms));
+export const glosyModeli = (zrodla, ms) => glosy(zrodla.map((z) => wGodzinie(z, ms)?.opad));
 /** Opad (mm/h), co do którego zgadza się większość modeli, albo 0. */
 export function opadZModeli(zrodla, ms) {
-  const { udzial, mm } = glosy(zrodla.map((z) => wGodzinie(z, ms)?.opad));
+  const { udzial, mm } = glosyModeli(zrodla, ms);
   return udzial >= ZGODA && mm >= 0.1 ? mm : 0;
 }
 

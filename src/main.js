@@ -10,18 +10,19 @@ import { stworzOs } from './os-czasu.js';
 import { stworzLegende } from './legenda.js';
 import { stworzModel } from './model/model.js';
 import { odkodujWysokosci, SPADEK } from './model/pola.js';
-import { WARSTWY, rodzajZPola, rodzajZTemperatury, slupekOpadu } from './warstwy.js';
+import { WARSTWY, rodzajZPola, rodzajZTemperatury, slupekOpadu, slupekSumy } from './warstwy.js';
 import { prognozy } from './zrodla.js';
-import { werdykt, najblizszeStacje, rodzajWCzasie, opadZModeli } from './werdykt.js';
+import { werdykt, najblizszeStacje, rodzajWCzasie, opadZModeli, glosyModeli } from './werdykt.js';
 import { pokazWerdykt, pokazZrodla, pokazGodziny } from './panel.js';
 import { podsumuj, pokazDni } from './dni.js';
 import { przygotujGory, opadWGorach, wGorach } from './gory.js';
 import { stworzPorownanie } from './porownanie.js';
 import { okolica, wybierz as wybierzOstrzezenia, pokazOstrzezenia } from './ostrzezenia.js';
+import { pokazLawiny } from './lawiny.js';
 import { stworzSzukanie } from './szukaj.js';
 import { slonce } from './slonce.js';
 import { ikona } from './ikony.js';
-import { doPiksela, wSiatce, SZER, PROG, dekoduj } from './radar/siatka.js';
+import { doPiksela, wSiatce, SZER, PROG, BRAK, dekoduj } from './radar/siatka.js';
 import { kolorMm, KOLOR_MODELU } from './radar/kolory.js';
 import { wPunkcie } from './radar/nowcast.js';
 import { zWody } from './opad.js';
@@ -68,6 +69,7 @@ const stan = {
   wybrane: localStorage.getItem('pluvia-zrodlo') ?? ALADIN,
   stacje: [],
   ostrzezenia: [],
+  lawiny: null,
   okolica: null,
   moje: zeSchowka('pluvia-moje', []),
   wysokosci: null, // teren, bajt = 12 m
@@ -89,12 +91,27 @@ let zadanie = 0;
 const mrozne = new WeakMap(); // czy gdziekolwiek na mapie może padać śnieg
 const mrozno = (pole) => { if (!mrozne.has(pole)) mrozne.set(pole, pole.temp.some((t) => t < 20)); return mrozne.get(pole); };
 
+/** Co widać pod myszką na mapie radaru. */
+const odczytRadaru = (klatka, rodzaj, gory) => (i) => {
+  const co = rodzaj?.(i) ?? 'deszcz', opisz = (bajt) => `${co === 'deszcz' ? '' : `${co} `}${zWody(dekoduj(bajt), co, '/h')}`;
+  if (klatka[i] !== BRAK && klatka[i] >= PROG) return opisz(klatka[i]);
+  if (gory) {
+    const x = (i % SZER) - gory.k0, y = Math.floor(i / SZER) - gory.w0;
+    const bajt = x >= 0 && y >= 0 && x < gory.szer && y < gory.wys ? gory.bajty[y * gory.szer + x] : 0;
+    if (bajt >= PROG) return `według modeli ${opisz(bajt)}`;
+  }
+  return klatka[i] === BRAK ? 'poza zasięgiem radaru' : 'sucho';
+};
+
 /** Rysuje wybraną warstwę dla chwili z osi czasu. Obietnica kończy się, gdy klatka jest na mapie. */
 async function pokazMape() {
   const ms = os.wybrany(), nr = ++zadanie, { warstwa, tryb } = stan;
   if (warstwa === 'opad' && tryb === 'godzina') {
     const temp = model.podReka('temp', ms);
-    const modele = mapa.pokazOpad(stan.klatki.get(ms)?.mapa, temp && rodzajZTemperatury(temp), opadWGorach(ms));
+    const klatka = stan.klatki.get(ms)?.mapa, rodzaj = temp && rodzajZTemperatury(temp);
+    const wGorach = opadWGorach(ms, stan.zrodla.length ? { lon: stan.cel.lon, lat: stan.cel.lat, ...glosyModeli(stan.zrodla, ms) } : null);
+    mapa.odczyt(klatka && odczytRadaru(klatka, rodzaj, wGorach));
+    const modele = mapa.pokazOpad(klatka, rodzaj, wGorach);
     const mokre = Math.abs(ms - stan.teraz) > 20 * MIN ? [] : stan.stacje.filter((s) => s.pada && stan.teraz - s.opadMs < 35 * MIN);
     mapa.stacje(mokre.map((s) => ({ lat: s.lat, lon: s.lon, kolor: kolorMm(Math.max(0.1, (s.opad * 60) / (s.minuty || 10))) })));
     legenda('opad', { snieg: Boolean(temp && mrozno(temp)), modele, stacje: mokre.length > 0 }, motyw());
@@ -102,7 +119,7 @@ async function pokazMape() {
     return;
   }
   mapa.stacje([]);
-  if (!model.ma(warstwa, ms)) { mapa.pokazOpad(null, null, null); mapa.etykiety(null); return; }
+  if (!model.ma(warstwa, ms)) { mapa.odczyt(null); mapa.pokazOpad(null, null, null); mapa.etykiety(null); return; }
   let pole = model.podReka(warstwa, ms);
   if (!pole) {
     try { pole = await model.pole(warstwa, ms); } catch (e) {
@@ -114,6 +131,7 @@ async function pokazMape() {
   }
   stan.mapaModelu = true;
   const w = WARSTWY[warstwa];
+  mapa.odczyt((i) => w.tekst(pole, i));
   if (warstwa === 'opad') {
     mapa.pokazOpad(pole.mapa, rodzajZPola(pole), null);
     const temp = model.podReka('temp', ms);
@@ -127,9 +145,9 @@ async function pokazMape() {
   podpiszWartosci(ms, nr);
 }
 
-/** Pod nazwami miast i szczytów stoi temperatura, a na mapie wiatru porywy. */
+/** Pod nazwami miast i szczytów stoi temperatura, a na mapach wiatru i sumy ich własne liczby. */
 async function podpiszWartosci(ms, nr) {
-  const warstwa = stan.warstwa === 'wiatr' ? 'wiatr' : 'temp';
+  const warstwa = ['wiatr', 'suma'].includes(stan.warstwa) ? stan.warstwa : 'temp';
   if (!model.ma(warstwa, ms)) return mapa.etykiety(null);
   let pole = model.podReka(warstwa, ms);
   if (!pole) {
@@ -191,13 +209,14 @@ function podpiszCel() {
   let tekst = naRadarze;
   if (stan.warstwa !== 'opad' || stan.tryb === 'dni') {
     const pole = model.podReka(stan.warstwa, os.wybrany());
-    if (pole && wSiatce(stan.cel.lon, stan.cel.lat)) tekst = WARSTWY[stan.warstwa].tekst(pole, piksel(stan.cel));
+    if (pole && wSiatce(stan.cel.lon, stan.cel.lat)) { const w = WARSTWY[stan.warstwa]; tekst = (w.krotko ?? w.tekst)(pole, piksel(stan.cel)); }
   }
   mapa.podpisz(`${stan.cel.nazwa ?? 'Wybrane miejsce'}: ${tekst}`);
 }
 const wybraneZrodlo = () => stan.zrodla.find((z) => z.id === stan.wybrane) ?? stan.zrodla[0];
 
 function rysuj() {
+  model.sumujOd(pelnaGodzina());
   const klatki = klatkiRadaru();
   const uklad = stan.tryb === 'godzina' ? osRadaru(klatki) : osModelu(), ogladane = os.wybrany();
   // Po pełnej godzinie oś modelu się przesuwa, a my zostajemy przy oglądanej chwili.
@@ -215,6 +234,7 @@ function rysuj() {
 }
 
 // --- Oś czasu: co na niej stoi ---
+const pelnaGodzina = () => Math.floor(stan.teraz / GODZ) * GODZ;
 const godzinaAladina = (ms) => aladin()?.godziny.find((g) => g.ms <= ms && ms < g.ms + GODZ);
 /** Wartość z mapy w celu, gdy klatka modelu już jest. */
 function tekstZMapy(ms) {
@@ -223,6 +243,12 @@ function tekstZMapy(ms) {
   if (!model.ma(stan.warstwa, ms)) return 'poza zakresem modelu';
   if (!wSiatce(stan.cel.lon, stan.cel.lat)) return 'cel poza mapą';
   const pole = model.podReka(stan.warstwa, ms);
+  if (stan.warstwa === 'suma') {
+    if (ms <= pelnaGodzina()) return 'przesuń dalej, żeby zobaczyć, ile spadnie';
+    if (pole) return `w celu od teraz ${WARSTWY.suma.tekst(pole, piksel(stan.cel))}`;
+    const godziny = Math.round((ms - pelnaGodzina()) / GODZ);
+    return `liczę sumę, ${Array.from({ length: godziny }, (_, i) => stan.gotowe.has(`opad/${pelnaGodzina() + i * GODZ}`)).filter(Boolean).length} z ${godziny} godzin`;
+  }
   return pole ? `w celu ${WARSTWY[stan.warstwa].tekst(pole, piksel(stan.cel))}` : 'wczytuję mapę';
 }
 
@@ -258,7 +284,7 @@ function osRadaru(klatki) {
 
 const dlugiDzien = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long' });
 function osModelu() {
-  const od = Math.floor(stan.teraz / GODZ) * GODZ, koniec = model.zakres()?.do ?? od + 48 * GODZ;
+  const od = pelnaGodzina(), koniec = model.zakres()?.do ?? od + 48 * GODZ;
   const ms = Array.from({ length: Math.max(2, Math.round((koniec - od) / GODZ)) }, (_, i) => od + i * GODZ);
   const jutro = dataDnia(od + 24 * GODZ);
   const dni = [];
@@ -269,9 +295,12 @@ function osModelu() {
     ostatni.do = i + 1;
     if (i !== ostatni.od && godzina(t).startsWith('12') && ostatni.od !== 0) ostatni.i = i; // klik w dzień prowadzi do południa
   });
+  let razem = 0; // suma do początku danej godziny
   const sloty = ms.map((t, i) => {
-    const g = godzinaAladina(t), slupek = g && WARSTWY[stan.warstwa].slupek(g);
-    const klasy = `${slupek ? 'mokry' : g ? 'suchy' : 'pusty'}${stan.gotowe.has(`${stan.warstwa}/${t}`) ? ' jest' : ''}${i && dni.some((d) => d.od === i) ? ' polnoc' : ''}`;
+    const g = godzinaAladina(t), dotad = razem;
+    razem += g?.opad ?? 0;
+    const slupek = stan.warstwa === 'suma' ? dotad >= 0.1 && slupekSumy(dotad) : g && WARSTWY[stan.warstwa].slupek(g);
+    const klasy = `${slupek ? 'mokry' : g ? 'suchy' : 'pusty'}${stan.gotowe.has(`${stan.warstwa === 'suma' ? 'opad' : stan.warstwa}/${t}`) ? ' jest' : ''}${i && dni.some((d) => d.od === i) ? ' polnoc' : ''}`;
     return { ...slupek, klasy };
   });
   const opis = (i) => {
@@ -283,24 +312,27 @@ function osModelu() {
 
 function ustawTryb(tryb, ms) {
   stan.tryb = tryb;
+  if (tryb === 'godzina' && stan.warstwa === 'suma') { stan.warstwa = 'opad'; zaznaczWarstwe(); } // sumę liczy tylko model
   rysuj();
-  if (ms != null) os.wybierz(Math.round((ms - Math.floor(stan.teraz / GODZ) * GODZ) / GODZ));
+  if (ms != null) os.wybierz(Math.round((ms - pelnaGodzina()) / GODZ));
   pobierzNaZapas();
 }
 function ustawWarstwe(w) {
   stan.warstwa = w;
   zaznaczWarstwe();
+  if (w === 'suma' && stan.tryb === 'godzina') stan.tryb = 'dni';
   rysuj();
-  pokazMape();
+  if (w === 'suma' && os.numer() === 0) os.wybierz(Infinity); // od razu widać, ile spadnie przez całe trzy dni
+  else pokazMape();
   pobierzNaZapas();
 }
 /** W tle ściągamy klatki, żeby odtwarzanie szło płynnie: najpierw warstwę, potem liczby pod nazwami. */
 function pobierzNaZapas() {
   if (!model.zakres()) return;
-  const od = Math.floor(stan.teraz / GODZ) * GODZ;
+  const od = pelnaGodzina(), warstwa = stan.warstwa === 'suma' ? 'opad' : stan.warstwa;
   const godziny = stan.tryb === 'dni' ? osModelu().ms : [od - GODZ, od, od + GODZ];
-  const podpisy = stan.warstwa === 'wiatr' ? [] : godziny.map((ms) => ['temp', ms]);
-  model.zapas([...godziny.map((ms) => [stan.warstwa, ms]), ...podpisy].filter(([w, ms]) => model.ma(w, ms)));
+  const podpisy = ['wiatr', 'suma'].includes(stan.warstwa) ? [] : godziny.map((ms) => ['temp', ms]);
+  model.zapas([...godziny.map((ms) => [warstwa, ms]), ...podpisy].filter(([w, ms]) => model.ma(w, ms)));
 }
 
 // --- Cel na mapie ---
@@ -313,6 +345,7 @@ async function ustawCel(c, najedz = false) {
   opiszCel();
   rysuj();
   rysujOstrzezenia();
+  rysujLawiny();
   history.replaceState(history.state, '', `#${stan.cel.lat.toFixed(4)}/${stan.cel.lon.toFixed(4)}`);
   anuluj.abort();
   anuluj = new AbortController();
@@ -394,17 +427,19 @@ function rysujSzczegoly() {
   pokazGodziny($('godziny'), z, stan.teraz);
   $('ktore-zrodlo').textContent = z.nazwa;
   pokazDni($('dni'), podsumuj(stan.zrodla, z.id, stan.teraz), stan.teraz, (d) => {
-    const ms = dataDnia(d.ms) === dataDnia(stan.teraz) ? Math.floor(stan.teraz / GODZ) * GODZ : d.ms + 12 * GODZ;
+    const ms = dataDnia(d.ms) === dataDnia(stan.teraz) ? pelnaGodzina() : d.ms + 12 * GODZ;
     // Dni, których mapa już nie obejmuje, pokazuje porównanie modeli.
     if (model.ma(stan.warstwa, ms)) ustawTryb('dni', ms); else porownanie.otworz(...doPorownania(), d.ms);
   });
 }
 
 const rysujOstrzezenia = () => pokazOstrzezenia($('ostrzezenia'), wybierzOstrzezenia(stan.ostrzezenia, stan.okolica, stan.teraz), stan.teraz);
+const rysujLawiny = () => pokazLawiny($('lawiny'), stan.lawiny, stan.cel, stan.teraz);
 async function wczytajDodatki() {
-  // Stacje i ostrzeżenia są dodatkiem: bez nich reszta działa.
+  // Stacje, ostrzeżenia i lawiny są dodatkiem: bez nich reszta działa.
   const wez = async (adres) => { const o = await fetch(adres); if (!o.ok) throw new Error(`${adres} ${o.status}`); return o.json(); };
-  const [stacje, ostrzezenia] = await Promise.allSettled([wez('/api/stacje'), wez('/api/ostrzezenia')]);
+  const [stacje, ostrzezenia, lawiny] = await Promise.allSettled([wez('/api/stacje'), wez('/api/ostrzezenia'), wez('/api/lawiny')]);
+  if (lawiny.status === 'fulfilled') { stan.lawiny = lawiny.value; rysujLawiny(); }
   if (stacje.status === 'fulfilled') { stan.stacje = stacje.value; rysuj(); if (stan.warstwa === 'opad') pokazMape(); }
   if (ostrzezenia.status === 'fulfilled') { stan.ostrzezenia = ostrzezenia.value.lista; rysujOstrzezenia(); }
 }
@@ -449,6 +484,17 @@ $('warstwy').addEventListener('keydown', (e) => {
   ustawWarstwe(nowa);
   $('warstwy').querySelector(`[data-warstwa="${nowa}"]`).focus();
 });
+$('udostepnij').append(ikona('udostepnij'));
+$('udostepnij').onclick = async () => {
+  const guzik = $('udostepnij'), tytul = `Pluvia: ${stan.cel.nazwa ?? 'pogoda'}`;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: tytul, url: location.href });
+    await navigator.clipboard.writeText(location.href);
+  } catch { return; } // anulowane przez użytkownika albo bez dostępu do schowka
+  const opis = guzik.title;
+  guzik.replaceChildren(ikona('gotowe')); guzik.title = 'Link skopiowany'; guzik.setAttribute('aria-label', 'Link skopiowany');
+  setTimeout(() => { guzik.replaceChildren(ikona('udostepnij')); guzik.title = opis; guzik.setAttribute('aria-label', opis); }, 2000);
+};
 $('zapisz').append(ikona('gwiazda'));
 $('zapisz').onclick = () => {
   const { lat, lon, nazwa } = stan.cel;
@@ -476,6 +522,13 @@ stworzSzukanie($('szukaj'), $('wyniki'), { znane: () => [...stan.moje, ...MIEJSC
 for (const w of ['tatry', 'polska', 'slowacja']) $(`widok-${w}`).onclick = () => mapa.widok(w);
 $('otworz-porownanie').onclick = () => porownanie.otworz(...doPorownania());
 $('ponow').onclick = () => wczytajPrognozy(anuluj.signal);
+
+// Spacja odtwarza mapę, o ile nie jest akurat potrzebna gdzie indziej.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== ' ' || $('porownanie').open || e.target.closest('button, input, summary, a, dialog')) return;
+  e.preventDefault();
+  os.graj();
+});
 
 // --- Start i odświeżanie ---
 function odswiez() {

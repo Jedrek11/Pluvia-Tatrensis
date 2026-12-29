@@ -23,6 +23,7 @@ Strona otworzy się pod adresem http://localhost:5173.
 | Mapa na 3 dni: opad, wiatr, temperatura, chmury | pełne pola modelu ALADIN 2,3 km (ČHMÚ) z otwartego archiwum Open-Meteo | CC BY 4.0 |
 | Śnieg czy deszcz na radarze | temperatura z ALADIN przeliczona na wysokość terenu (Mapterhorn) | jak wyżej |
 | Ostrzeżenia | IMGW-PIB i SHMÚ przez MeteoAlarm | wymagane podanie źródła |
+| Stopień zagrożenia lawinowego | strona TOPR i biuletyn HZS (laviny.sk) | patrz „Lawiny” |
 | Szukanie miejsc | Open-Meteo Geocoding (GeoNames) | jak Open-Meteo |
 | Nazwa i powiat klikniętego miejsca | Nominatim (OpenStreetMap) | najwyżej jedno pytanie na sekundę |
 | Opad w górach, którego radar nie widzi | zgoda 6 modeli (Open-Meteo) | jak Open-Meteo |
@@ -34,8 +35,9 @@ Strona otworzy się pod adresem http://localhost:5173.
 ## Mapa
 
 - **Radar ±1 h** pokazuje pomiary i prognozę z ruchu opadów co 5 minut. **Prognoza 3 dni** pokazuje model ALADIN godzina po godzinie.
-- Warstwy: opad, wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
+- Warstwy: opad, suma (ile deszczu i śniegu spadnie od teraz do wybranej godziny), wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
 - Tryb nocny jest domyślny. Przełącznik przy wyszukiwarce włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
+- Na komputerze wartość widać od razu pod myszką, a spacja odtwarza mapę.
 - Gwiazdka zapisuje miejsce w „Moich”. Cel jest też w adresie strony (`#49.2992/19.9496`), więc link prowadzi prosto do niego.
 - Pola modelu czyta serwer (`worker/model.js`) i wysyła pocięte do naszej mapy, od 17 do ok. 150 kB na godzinę i warstwę.
 
@@ -50,6 +52,8 @@ Strona otworzy się pod adresem http://localhost:5173.
 Fioletowe pola to opad, którego radar nie widzi, ale przewidują go co najmniej 4 z 6 modeli (`src/gory.js`).
 Rysujemy je tylko w Tatrach i okolicy, od ok. 700 m n.p.m. Im większa zgoda modeli, tym mocniejszy kolor.
 
+Wokół celu liczy się prognoza dokładnie dla niego, żeby mapa mówiła to samo co odpowiedź w panelu.
+
 Próg wynika z pomiarów. Porównanie 24 słowackich stacji z radarem i modelami, co 3 godziny przez 14 dni (15–29 grudnia 2026), dla stacji powyżej 1000 m:
 
 | Gdy radar nic nie widzi | Jak często naprawdę padało |
@@ -60,6 +64,14 @@ Próg wynika z pomiarów. Porównanie 24 słowackich stacji z radarem i modelami
 | wszystkie 6 | 57% |
 
 Sam radar widział tam 36% opadów. To małe liczby (4 stacje, jeden grudzień), więc latem próg warto sprawdzić od nowa.
+
+## Lawiny
+
+`worker/lawiny.js` podaje stopień z oficjalnych komunikatów: TOPR (odczytany z treści strony) i HZS (plik CAAML).
+
+- Stopień TOPR pokazujemy tylko wtedy, gdy liczba i słowo („2 – umiarkowany”) się zgadzają i komunikat jest ważny. W innym wypadku zostaje sam link.
+- Zbiorcze pliki `eaws_bulletins` z avalanche.report się tu nie nadają: `PL-02` to Babia Góra, a polskich Tatr w nich nie ma.
+- TOPR nie udostępnia tych danych jako API. Zanim strona trafi do ludzi, warto zapytać TOPR o zgodę.
 
 ## Porównanie modeli
 
@@ -80,7 +92,7 @@ Bez klucza strona działa normalnie, tylko bez tego źródła.
 
 ## Sprawdzanie
 
-- `npm test`: czy z liczb wychodzi właściwa odpowiedź („Zacznie padać ok. …”), czy pola modelu trafiają we właściwe miejsce na mapie i czy ostrzeżenia trafiają do właściwego powiatu.
+- `npm test`: czy z liczb wychodzi właściwa odpowiedź („Zacznie padać ok. …”), czy pola modelu trafiają we właściwe miejsce na mapie i czy ostrzeżenia trafiają do właściwego powiatu, a stopień lawinowy jest odczytany dobrze.
 - `npm run sprawdz-prognoze`: cofa się w czasie i porównuje prognozę na godzinę z tym, co radar potem naprawdę pokazał.
 
 ## Licencje bibliotek

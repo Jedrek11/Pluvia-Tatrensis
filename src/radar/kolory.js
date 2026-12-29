@@ -28,6 +28,9 @@ const CHMURY = {
   noc: [[0, [190, 206, 210], 0], [30, [190, 206, 210], 0.1], [70, [196, 210, 214], 0.36], [100, [208, 220, 222], 0.6]],
 };
 
+// Suma opadu od teraz, w mm wody: te same barwy co opad, ale rozciągnięte na całe dni.
+const SUMA = Object.fromEntries(Object.entries(OPAD).map(([m, s]) => [m, [[0.3, s[0][1], 0], ...[1, 3, 8, 15, 30, 50, 80, 130].map((mm, i) => [mm, s[i][1], s[i][2] * 0.94])]]));
+
 function barwa(skala, v) {
   let i = 1;
   while (i < skala.length - 1 && v > skala[i][0]) i++;
@@ -46,11 +49,12 @@ export const TEMP_OD = -500; // dziesiąte stopnia pod indeksem 0
 export let TABLICE = {};
 /** Opad, który widzą tylko modele, ma własny kolor, żeby nie udawał pomiaru z radaru. */
 export let KOLOR_MODELU = '';
-let opad = [], wiatr = [], rgbModelu = [];
+let opad = [], wiatr = [], suma = [], rgbModelu = [];
 
 export function wybierzKolory(motyw) {
   opad = OPAD[motyw].map(([mm, rgb, a]) => [koduj(mm), rgb, a]);
   wiatr = WIATR[motyw];
+  suma = SUMA[motyw];
   rgbModelu = motyw === 'noc' ? [164, 134, 232] : [132, 112, 196];
   KOLOR_MODELU = rgbModelu.join(' ');
   const dno = PROG / 2;
@@ -63,6 +67,7 @@ export function wybierzKolory(motyw) {
     temp: zeSkali(1000, TEMP, (i) => (i + TEMP_OD) / 10),
     wiatr: zeSkali(256, wiatr, (b) => b * 1.2), // bajt = 1/3 m/s
     chmury: zeSkali(256, CHMURY[motyw], (b) => b),
+    suma: zeSkali(1500, suma, (i) => i / 10), // dziesiąte mm
   };
 }
 wybierzKolory('noc');
@@ -70,5 +75,6 @@ wybierzKolory('noc');
 export const modelRGBA = (krycie) => rgba(rgbModelu, krycie * 0.5);
 const css = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
 export const kolorMm = (mmh) => css(barwa(opad, koduj(mmh)));
+export const kolorSumy = (mm) => css(barwa(suma, mm));
 export const kolorTemp = (t) => css(barwa(TEMP, t));
 export const kolorWiatru = (kmh) => css(barwa(wiatr, Math.max(15, kmh)));

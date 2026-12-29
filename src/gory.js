@@ -88,12 +88,22 @@ export async function przygotujGory(wysokosci) {
   try { localStorage.setItem(SCHOWEK, JSON.stringify(dane)); } catch { /* bez schowka też działa */ }
 }
 
-/** Warstwa dla danej chwili: okno siatki radaru z natężeniem (bajt) i kryciem 0–1. */
-export function opadWGorach(ms) {
+const R_CELU = 10; // px; tyle wokół celu liczy się prognoza dokładnie dla niego
+const od0do1 = (v) => Math.max(0, Math.min(1, v));
+
+/**
+ * Warstwa dla danej chwili: okno siatki radaru z natężeniem (bajt) i kryciem 0–1.
+ * cel: {lon, lat, udzial, mm} z prognozy dla wybranego miejsca. Węzły leżą co 9 km, więc bez niego mapa
+ * potrafiłaby milczeć tam, gdzie panel obok mówi „Możliwy śnieg”.
+ */
+export function opadWGorach(ms, cel = null) {
   if (!maska || !dane) return null;
   const g = dane.czasy.findIndex((t) => t <= ms && ms < t + GODZ);
   if (g < 0) return null;
-  if (gotowe.has(g)) return gotowe.get(g);
+  const klucz = JSON.stringify([g, cel]);
+  if (gotowe.has(klucz)) return gotowe.get(klucz);
+  if (gotowe.size > 40) gotowe.clear();
+  const [ck, cw] = cel ? doPiksela(cel.lon, cel.lat) : [];
   const bajty = new Uint8Array(maska.length), krycie = new Float32Array(maska.length);
   const u = dane.udzial[g], m = dane.mm[g];
   let ile = 0;
@@ -101,14 +111,19 @@ export function opadWGorach(ms) {
     if (!maska[i]) continue;
     const n = wezly.nr[i], x = wezly.fx[i], y = wezly.fy[i];
     const srednio = (t) => (t[n] * (1 - x) + t[n + 1] * x) * (1 - y) + (t[n + N_LON] * (1 - x) + t[n + N_LON + 1] * x) * y;
-    const zgoda = srednio(u), v = srednio(m);
-    if (zgoda < ZGODA || v < 0.1) continue;
-    bajty[i] = koduj(v);
-    krycie[i] = maska[i] * (0.55 + (0.45 * (zgoda - ZGODA)) / (1 - ZGODA)); // pełna zgoda modeli = mocniejszy kolor
+    let zgoda = srednio(u), v = srednio(m);
+    if (cel) {
+      const d = Math.hypot(OKNO.k0 + (i % OKNO.szer) - ck, OKNO.w0 + Math.floor(i / OKNO.szer) - cw) / R_CELU;
+      if (d < 1) { const s = 1 - d * d * (3 - 2 * d); zgoda += (cel.udzial - zgoda) * s; v += (cel.mm - v) * s; }
+    }
+    const brzeg = od0do1((zgoda - ZGODA + 0.1) / 0.1) * od0do1((v - 0.05) / 0.05); // poza progiem kolor łagodnie gaśnie
+    if (!brzeg) continue;
+    if (brzeg === 1) bajty[i] = koduj(v);
+    krycie[i] = maska[i] * brzeg * (0.55 + 0.45 * od0do1((zgoda - ZGODA) / (1 - ZGODA))); // pełna zgoda modeli = mocniejszy kolor
     ile++;
   }
   const w = ile ? { ...OKNO, bajty, krycie } : null;
-  gotowe.set(g, w);
+  gotowe.set(klucz, w);
   return w;
 }
 

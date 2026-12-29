@@ -13,9 +13,9 @@
   color-scheme: dark;
 }
 :root[data-motyw='dzien'] {
-  --atrament: #14241f; --atrament-2: #4b5f57; --papier: #f7f9f8; --plansza: #fff; --kreska: #d5ddd8; --obrys: var(--obrys);
+  --atrament: #14241f; --atrament-2: #4b5f57; --papier: #f7f9f8; --plansza: #fff; --kreska: #d5ddd8; --obrys: #b9c6bf;
   --guzik: #fff; --najazd: #ecf1ee; --wybrane: #dfe9e3; --swierk: #17493a; --swierk-najazd: #20634f; --znak-marki: #17493a;
-  --deszcz: #2250ae; --moze: #44617f; --czeka: #4b5f57; --fokus: var(--fokus); --celownik: #c8102e;
+  --deszcz: #2250ae; --moze: #44617f; --czeka: #4b5f57; --fokus: #1a73d9; --celownik: #c8102e;
   --suche: #a9b8b0; --puste: #e3e9e6; --zero: #6d7f77; --na-swierku: #cfe0d8; --chmura: 88 100 108; --tlo-mapy: #e9eeea;
   --szklo: rgb(255 255 255 / .92); --cien: 0 1px 5px rgb(20 36 31 / .25); --opad-tekst: #2250ae;
   --c-deszcz: #1f559f; --c-snieg: #5b95d6; --pas-nocy: rgb(23 73 58 / .07); --zolty: #8a6100; --pomaranczowy: #a84300; --czerwony: #b3122a;
@@ -105,6 +105,19 @@ h1 { font: 600 2.1rem/1.05 var(--waski); text-wrap: balance; }
 .ostrzezenie-stopien { margin-left: .5rem; font-size: .85rem; color: var(--atrament-2); white-space: nowrap; }
 .ostrzezenie-kiedy { display: block; font-size: .9rem; color: var(--atrament-2); }
 .ostrzezenie p { padding: 0 .2rem .6rem 2.8rem; font-size: .9rem; }
+
+/* Lawiny: numer w barwach europejskiej skali, które turyści znają ze schronisk */
+#lawiny:not([hidden]) { display: grid; border-bottom: 1px solid var(--kreska); }
+#ostrzezenia[hidden] + #lawiny { margin-top: .9rem; border-top: 1px solid var(--kreska); }
+.lawina { display: flex; gap: .7rem; align-items: center; padding: .5rem .2rem; color: inherit; text-decoration: none; }
+.lawina:hover { background: var(--najazd); }
+.lawina-stopien { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 4px; font: 600 1.25rem/1 var(--waski); background: var(--puste); color: var(--atrament); }
+.lawina-1 { background: #ccff66; color: #14241f; }
+.lawina-2 { background: #ffe600; color: #14241f; }
+.lawina-3 { background: #ff9900; color: #14241f; }
+.lawina-4, .lawina-5 { background: #e60000; color: #fff; }
+.lawina b { font-weight: 600; }
+.lawina-opis { display: block; font-size: .9rem; color: var(--atrament-2); }
 
 /* Najbliższe dni */
 #dni { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 1rem -.5rem 0; }
@@ -238,6 +251,13 @@ tr > :first-child {
 .legenda b { font-weight: 400; margin-left: .4rem; color: var(--atrament-2); }
 .legenda-deszcz b, .legenda-deszcz .znak-opadu { margin-bottom: 7px; }
 .znak-opadu { width: 1rem; height: 1rem; margin-right: .3rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Wartość pod myszką */
+.podglad {
+  position: absolute; z-index: 2; left: 0; top: 0; padding: .15rem .5rem; border-radius: 4px; background: var(--szklo); box-shadow: var(--cien);
+  font-size: .9rem; font-weight: 500; line-height: 1.4; color: var(--atrament); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.guziki { display: flex; flex: none; }
 
 /* Oś czasu */
 #czas { background: var(--plansza); border-top: 1px solid var(--kreska); padding: .8rem 1.5rem calc(.8rem + env(safe-area-inset-bottom)); }

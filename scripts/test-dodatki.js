@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { uprosc } from '../worker/ostrzezenia.js';
 import { pasuje, wybierz } from '../src/ostrzezenia.js';
 import { slonce } from '../src/slonce.js';
+import { zTopr, zHzs, zPolskiego } from '../worker/lawiny.js';
 
 const GODZ = 3_600_000, TERAZ = Date.UTC(2026, 11, 29, 19);
 const alert = ({ kod = 'PL1217', obszar = 'powiat tatrzański', poziom = '3; orange; Severe', typ = '1; Wind', od = 0, ile = 10, msgType = 'Alert', opis = 'Wiatr do 100 km/h', jezyk = 'pl-PL', event = 'Silny wiatr' } = {}) => ({
@@ -50,4 +51,32 @@ test('słońce w Zakopanem wschodzi i zachodzi o właściwej porze', () => {
   blisko(zima.wschod, 2026, 11, 29, 6, 35); blisko(zima.zachod, 2026, 11, 29, 14, 49);
   const lato = slonce(Date.UTC(2026, 5, 21, 10), 49.2992, 19.9496);
   blisko(lato.wschod, 2026, 5, 21, 2, 34); blisko(lato.zachod, 2026, 5, 21, 18, 50);
+});
+
+const topr = (stopien, termin = '2026-12-30 20:00') => `<svg>9</svg><span>Obowiązuje do:</span> <strong>${termin}</strong>
+  <div><span>Stopień zagrożenia:</span><strong>${stopien}</strong></div><strong>tendencja rosnąca</strong><h4>Stopień zagrożenia:</h4><span>umiarkowany</span>`;
+
+test('stopień lawinowy TOPR czytamy tylko wtedy, gdy liczba i słowo się zgadzają', () => {
+  assert.deepEqual(zTopr(topr('2 – umiarkowany')), { stopien: 2, do: Date.UTC(2026, 11, 30, 19), tendencja: 'rosnąca' });
+  assert.equal(zTopr(topr('5 &#8211; bardzo wysoki')).stopien, 5);
+  assert.equal(zTopr(topr('3 – umiarkowany')), null);
+  assert.equal(zTopr(topr('2 / 3')), null);
+  assert.equal(zTopr(topr('2 – umiarkowany', 'jutro')), null);
+  assert.equal(zTopr(topr('2 – umiarkowany') + topr('3 – znaczny')).stopien, 3); // osobno Wysokie i Zachodnie: liczy się wyższy
+  assert.equal(zTopr('<p>Brak komunikatu</p>'), null);
+});
+
+test('czas z komunikatu TOPR jest polski, też latem', () => {
+  assert.equal(zPolskiego('2026-12-30 20:00'), Date.UTC(2026, 11, 30, 19));
+  assert.equal(zPolskiego('2027-04-20 20:00'), Date.UTC(2027, 3, 20, 18));
+});
+
+test('ze słowackiego biuletynu liczą się tylko Tatry i najwyższy stopień', () => {
+  const b = (regiony, ...oceny) => ({
+    regions: regiony.map((regionID) => ({ regionID })), validTime: { startTime: '2026-12-28T23:00:00Z', endTime: '2026-12-29T23:00:00Z' },
+    dangerRatings: oceny.map(([mainValue, lowerBound]) => ({ mainValue, elevation: lowerBound ? { lowerBound } : undefined })),
+  });
+  const w = zHzs({ bulletins: [b(['SK-01', 'SK-04'], ['low'], ['moderate', 'treeline']), b(['SK-03'], ['low'], ['considerable', '1600']), b(['SK-06'], ['high', '1200'])] });
+  assert.deepEqual([w.stopien, w.powyzej], [3, 1600]);
+  assert.equal(zHzs({ bulletins: [b(['SK-01'], ['no_rating'])] }), null);
 });

@@ -2,6 +2,7 @@
 // więc pobieramy je tutaj i zapamiętujemy, żeby nie odpytywać ich przy każdym gościu.
 import STACJE_SK from './stacje-sk.json';
 import { ostrzezenia, NA_ILE } from './ostrzezenia.js';
+import { lawiny, NA_ILE_LAWINY } from './lawiny.js';
 import { przebieg, klatka, wysokosci, NAZWY } from './model.js';
 
 const IMGW = 'https://danepubliczne.imgw.pl';
@@ -171,6 +172,7 @@ export default {
       const m = url.pathname.match(MODEL);
       if (m) return await pole(m, ctx);
       if (url.pathname === '/api/ostrzezenia') return await zPamieci('ostrzezenia', ctx, async () => json(await ostrzezenia(), NA_ILE));
+      if (url.pathname === '/api/lawiny') return await zPamieci('lawiny', ctx, async () => json(await lawiny(), NA_ILE_LAWINY));
       if (url.pathname === '/api/stacje') return await stacje(ctx);
       if (url.pathname === '/api/meteoblue') return await meteoblue(url, env, ctx);
     } catch (e) {

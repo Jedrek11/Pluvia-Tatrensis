@@ -1,5 +1,6 @@
 // Przekłada pola modelu ALADIN na siatkę naszej mapy. Bez sieci i bez strony, więc łatwo to sprawdzić osobno.
-import { SZER, WYS, pikselDoLonLat } from '../radar/siatka.js';
+import { SZER, WYS, PROG, dekoduj, pikselDoLonLat } from '../radar/siatka.js';
+import { CM_NA_MM } from '../opad.js';
 import { K0, W0, SZER_A, WYS_A, SZER_W, WYS_W, doSiatki } from './aladin.js';
 
 const ILE_A = SZER_A * WYS_A;
@@ -40,6 +41,21 @@ export function opad(surowe) {
     rodzaj[i] = surowe[ILE_A + m];
   }
   return { mapa, rodzaj };
+}
+
+const MM = Float32Array.from({ length: 256 }, (_, b) => (b >= PROG && b < 255 ? dekoduj(b) : 0));
+/** Suma z kolejnych godzin: dziesiąte mm wody i osobno dziesiąte cm śniegu. Deszcz ze śniegiem dzielimy po połowie. */
+export function suma(godziny) {
+  const t = tablica(), woda = new Float32Array(ILE_A), snieg = new Float32Array(ILE_A);
+  for (const s of godziny) for (let i = 0; i < ILE_A; i++) {
+    const mm = MM[s[i]];
+    if (!mm) continue;
+    woda[i] += mm;
+    snieg[i] += (mm * s[ILE_A + i]) / 2; // rodzaj: 0 deszcz, 1 mieszany, 2 śnieg
+  }
+  const mm = new Uint16Array(SZER * WYS), cm = new Uint16Array(SZER * WYS);
+  for (let i = 0; i < mm.length; i++) { mm[i] = wygladz(woda, i, t) * 10 + 0.5; cm[i] = wygladz(snieg, i, t) * CM_NA_MM * 10 + 0.5; }
+  return { mm, cm };
 }
 
 /** Temperatura w dziesiątych stopnia, przeliczona z gór wygładzonych przez model na prawdziwą wysokość terenu. */

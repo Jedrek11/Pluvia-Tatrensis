@@ -14,14 +14,29 @@ const teren = raz(async () => pola.odkodujWysokosci(await spakowane('/wysokosci.
 const wysModelu = raz(() => spakowane('/api/model/wysokosci'));
 
 const surowe = new Map(); // "przebieg/warstwa/godzina" -> obietnica; surowe pola są kilka razy mniejsze niż gotowe
-function pobierz(klucz) {
-  if (!surowe.has(klucz)) surowe.set(klucz, spakowane(`/api/model/${klucz}`).catch((e) => { surowe.delete(klucz); throw e; }));
-  return surowe.get(klucz);
-}
 const klucz = ({ przebieg, warstwa, ms }) => `${przebieg}/${warstwa}/${znacznik(ms)}`;
+function pobierz(z) {
+  const k = klucz(z);
+  if (!surowe.has(k)) {
+    surowe.set(k, spakowane(`/api/model/${k}`).then((s) => { postMessage({ typ: 'jest', warstwa: z.warstwa, ms: z.ms }); return s; })
+      .catch((e) => { surowe.delete(k); throw e; }));
+  }
+  return surowe.get(k);
+}
+
+const GODZ = 3_600_000;
+/** Suma opadu od `od` do `ms`: potrzebne są wszystkie godziny po drodze, pobierane najwyżej po sześć naraz. */
+async function godzinyOpadu({ przebieg, od, ms }) {
+  const czasy = Array.from({ length: Math.max(0, Math.round((ms - od) / GODZ)) }, (_, i) => od + (i + 1) * GODZ), wynik = [];
+  for (let i = 0; i < czasy.length; i += 6) {
+    wynik.push(...await Promise.all(czasy.slice(i, i + 6).map((t) => pobierz({ przebieg, warstwa: 'opad', ms: t }))));
+  }
+  return wynik;
+}
 
 async function gotowe(z) {
-  const s = await pobierz(klucz(z));
+  if (z.warstwa === 'suma') return pola.suma(await godzinyOpadu(z));
+  const s = await pobierz(z);
   return z.warstwa === 'temp' ? pola.temp(s, await wysModelu(), await teren()) : pola[z.warstwa](s);
 }
 
@@ -29,10 +44,9 @@ let kolejka = [], wToku = 0;
 function zKolejki() {
   while (wToku < 4 && kolejka.length) {
     const z = kolejka.shift();
-    if (surowe.has(klucz(z))) { postMessage({ typ: 'jest', warstwa: z.warstwa, ms: z.ms }); continue; }
+    if (surowe.has(klucz(z))) continue;
     wToku++;
-    pobierz(klucz(z)).then(() => postMessage({ typ: 'jest', warstwa: z.warstwa, ms: z.ms }), () => {})
-      .finally(() => { wToku--; zKolejki(); });
+    pobierz(z).catch(() => {}).finally(() => { wToku--; zKolejki(); });
   }
 }
 

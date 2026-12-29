@@ -88,5 +88,6 @@ export function stworzOs(kontener, { naZmiane, naTryb }) {
     numer: () => wybrany,
     wybierz,
     stop,
+    graj: () => graj.click(),
   };
 }

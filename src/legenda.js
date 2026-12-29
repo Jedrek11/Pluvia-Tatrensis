@@ -1,10 +1,10 @@
 // Legenda leży na mapie i pokazuje tylko tę warstwę, którą właśnie widać.
 import { el, liczba } from './pomoc.js';
-import { kolorMm, KOLOR_MODELU } from './radar/kolory.js';
+import { kolorMm, kolorSumy, KOLOR_MODELU } from './radar/kolory.js';
 import { CM_NA_MM } from './opad.js';
 import { WARSTWY } from './warstwy.js';
 
-const PROGI = [0.1, 0.5, 2, 5, 15];
+const PROGI = [0.1, 0.5, 2, 5, 15], PROGI_SUMY = [1, 5, 15, 40, 80];
 const znak = (sciezka) => {
   const t = document.createElement('template');
   t.innerHTML = `<svg class="znak-opadu" viewBox="0 0 16 16" aria-hidden="true"><path d="${sciezka}"/></svg>`;
@@ -20,6 +20,10 @@ const opad = ({ snieg, modele, stacje }) => [
   modele && el('div.legenda-dodatek', {}, el('i', { style: `background:rgb(${KOLOR_MODELU} / .6)` }), 'widzą tylko modele'),
   stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja'), 'pada na stacji'),
 ];
+const suma = () => [
+  el('div.legenda-deszcz', {}, znak(KROPLE), PROGI_SUMY.map((mm) => el('span', { style: `--barwa:${kolorSumy(mm)}` }, mm)), el('b', {}, 'mm')),
+  el('div.legenda-snieg', {}, znak(PLATEK), PROGI_SUMY.map((mm) => el('span', {}, liczba(mm * CM_NA_MM, mm < 10 ? 1 : 0))), el('b', {}, 'cm')),
+];
 const pole = ({ progi, kolor, jedn, nazwa }) => [
   el('div.legenda-deszcz', { 'aria-label': nazwa }, progi.map((v) => el('span', { style: `--barwa:${kolor(v)}` }, String(v).replace('-', '−'))), el('b', {}, jedn)),
 ];
@@ -30,6 +34,6 @@ export function stworzLegende(kontener) {
     const klucz = JSON.stringify([warstwa, dodatki, motyw]);
     if (klucz === pokazana) return;
     pokazana = klucz;
-    kontener.replaceChildren(...(warstwa === 'opad' ? opad(dodatki) : pole(WARSTWY[warstwa])).filter(Boolean));
+    kontener.replaceChildren(...(warstwa === 'opad' ? opad(dodatki) : warstwa === 'suma' ? suma() : pole(WARSTWY[warstwa])).filter(Boolean));
   };
 }

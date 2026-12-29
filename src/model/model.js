@@ -8,7 +8,7 @@ const WARSTWY_PLIKU = { opad: 1 }; // opad „o 20:00” to suma z godziny 20–
 export function stworzModel({ naJest }) {
   const pracownik = new Pracownik();
   const czekaja = new Map(), pamiec = new Map();
-  let nr = 0, zakres = null, sprawdzono = 0;
+  let nr = 0, zakres = null, sprawdzono = 0, start = 0;
 
   pracownik.onmessage = ({ data: d }) => {
     if (d.typ === 'jest') return naJest(d.warstwa, d.ms - (WARSTWY_PLIKU[d.warstwa] ?? 0) * GODZ);
@@ -18,6 +18,8 @@ export function stworzModel({ naJest }) {
   };
   pracownik.onerror = (e) => { for (const c of czekaja.values()) c.nie(new Error(e.message)); czekaja.clear(); };
 
+  // Suma zależy też od tego, od kiedy liczymy.
+  const kluczPola = (warstwa, ms) => `${warstwa}/${warstwa === 'suma' ? `${start}/` : ''}${wPliku(warstwa, ms)}`;
   const wPliku = (warstwa, ms) => Math.floor(ms / GODZ) * GODZ + (WARSTWY_PLIKU[warstwa] ?? 0) * GODZ;
 
   return {
@@ -32,17 +34,19 @@ export function stworzModel({ naJest }) {
       return (zakres = nowy);
     },
     zakres: () => zakres,
+    /** Od tej godziny liczymy sumę opadu. */
+    sumujOd(ms) { start = ms; },
     ma: (warstwa, ms) => Boolean(zakres && wPliku(warstwa, ms) > zakres.od && wPliku(warstwa, ms) <= zakres.do),
     /** Gotowe pole, jeśli już je mamy pod ręką. */
-    podReka: (warstwa, ms) => pamiec.get(`${warstwa}/${wPliku(warstwa, ms)}`)?.pole ?? null,
+    podReka: (warstwa, ms) => pamiec.get(kluczPola(warstwa, ms))?.pole ?? null,
     pole(warstwa, ms) {
-      const klucz = `${warstwa}/${wPliku(warstwa, ms)}`;
+      const klucz = kluczPola(warstwa, ms);
       const jest = pamiec.get(klucz);
       if (jest) { pamiec.delete(klucz); pamiec.set(klucz, jest); return jest.obietnica; }
       const wpis = { pole: null };
       wpis.obietnica = new Promise((tak, nie) => {
         czekaja.set(++nr, { tak, nie });
-        pracownik.postMessage({ typ: 'pole', nr, przebieg: zakres.przebieg, warstwa, ms: wPliku(warstwa, ms) });
+        pracownik.postMessage({ typ: 'pole', nr, przebieg: zakres.przebieg, warstwa, od: start, ms: wPliku(warstwa, ms) });
       });
       wpis.obietnica.then((p) => { wpis.pole = p; }, () => pamiec.delete(klucz));
       pamiec.set(klucz, wpis);
