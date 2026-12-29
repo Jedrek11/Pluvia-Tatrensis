@@ -250,9 +250,11 @@ export function stworzPorownanie(okno) {
     wskaz(i < 0 ? dane.teraz : i);
   }
   return {
-    otworz(zrodla, teraz, nazwa) {
+    /** dzienMs: od razu przybliża ten dzień. */
+    otworz(zrodla, teraz, nazwa, dzienMs) {
       dane = null; dzien = null;
       dane_(zrodla, teraz, nazwa);
+      if (dzienMs != null) przybliz(dane.dni.findIndex((d) => d.d === dataDnia(dzienMs)));
       okno.classList.add('wchodzi');
       setTimeout(() => okno.classList.remove('wchodzi'), 900);
       okno.showModal();

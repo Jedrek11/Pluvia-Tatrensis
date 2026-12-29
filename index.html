@@ -1,35 +1,52 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" data-motyw="noc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pluvia: czy będzie padać w Tatrach</title>
-  <meta name="description" content="Mapa opadów dla Tatr, Polski i Słowacji: co było godzinę temu, co jest teraz i co będzie za godzinę. Prognoza z kilku źródeł dla wybranego punktu.">
-  <meta name="theme-color" content="#17493a">
+  <meta name="description" content="Mapa pogody dla Tatr, Polski i Słowacji: gdzie pada teraz, co będzie za godzinę i przez trzy dni. Deszcz, śnieg, wiatr, temperatura i prognoza z kilku źródeł.">
+  <meta name="theme-color" content="#0c1514">
   <link rel="icon" href="/ikona.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script>try { document.documentElement.dataset.motyw = localStorage.getItem('pluvia-motyw') === 'dzien' ? 'dzien' : 'noc'; } catch {}</script>
 </head>
 <body>
   <main class="uklad">
-    <section class="scena" aria-label="Mapa opadów">
-      <div id="mapa"></div>
-      <div class="widoki">
-        <button type="button" id="widok-tatry">Tatry</button>
-        <button type="button" id="widok-polska">Polska</button>
-        <button type="button" id="widok-slowacja">Słowacja</button>
+    <section class="scena" aria-label="Mapa pogody">
+      <div class="okno-mapy">
+        <div id="mapa"></div>
+        <div class="widoki">
+          <button type="button" id="widok-tatry">Tatry</button>
+          <button type="button" id="widok-polska">Polska</button>
+          <button type="button" id="widok-slowacja">Słowacja</button>
+        </div>
+        <div id="warstwy" class="warstwy" role="radiogroup" aria-label="Co pokazać na mapie"></div>
+        <div id="legenda" class="legenda" role="img" aria-label="Legenda mapy"></div>
       </div>
-      <div id="czas" aria-label="Oś czasu"></div>
+      <div id="czas" role="group" aria-label="Oś czasu"></div>
     </section>
 
     <aside class="panel">
       <header class="naglowek">
         <span class="znak">Pluvia</span>
         <span id="stan-radaru" role="status"></span>
+        <button type="button" id="motyw" class="okragly"></button>
       </header>
 
+      <div class="szukaj">
+        <input type="search" id="szukaj" placeholder="Szukaj miasta, wsi albo szczytu" aria-label="Szukaj miejsca" role="combobox" aria-expanded="false" aria-controls="wyniki" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <ul id="wyniki" role="listbox" aria-label="Znalezione miejsca" hidden></ul>
+      </div>
+
       <section class="miejsce" aria-labelledby="miejsce">
-        <h1 id="miejsce">Zakopane</h1>
+        <div class="tytul-z-guzikiem">
+          <h1 id="miejsce">Zakopane</h1>
+          <button type="button" id="zapisz" class="okragly" aria-pressed="false"></button>
+        </div>
         <p id="polozenie"></p>
         <div id="werdykt" aria-live="polite"></div>
+        <div id="ostrzezenia" hidden></div>
+        <div id="dni" aria-label="Najbliższe dni"></div>
         <p class="wskazowka">Kliknij mapę, żeby wycelować w inne miejsce, albo wybierz:</p>
         <div id="miejsca"></div>
       </section>
@@ -49,8 +66,9 @@
       <footer class="stopka">
         <p>Płatki na mapie to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu wynika z temperatury na danej wysokości, a centymetry śniegu z radaru są przybliżone (0,7 cm na 1 mm wody).</p>
         <p>Fioletowe pola w górach to opad, którego radar nie widzi, ale przewiduje go większość modeli. To przypuszczenie, a nie pomiar: na stacjach powyżej 1000 m sprawdzało się mniej więcej w połowie przypadków.</p>
-        <p>Deszcz na mapie za godzinę to przesunięcie tego, co widzi radar. Opadu, który dopiero powstanie, taka prognoza nie pokaże.</p>
-        <p>Źródłem pochodzenia polskich danych radarowych i pomiarów jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy. Dane IMGW-PIB zostały przetworzone. Słowackie radary i stacje: <a href="https://opendata.shmu.sk">SHMÚ</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>), dane przetworzone. Modele: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Nazwy miejsc: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+        <p>Deszcz na mapie za godzinę to przesunięcie tego, co widzi radar. Opadu, który dopiero powstanie, taka prognoza nie pokaże. Mapy na trzy dni, wiatr, temperatura i chmury pochodzą z modelu ALADIN (siatka 2,3 km).</p>
+        <p>Strona nie zastępuje komunikatów <a href="https://www.topr.pl/">TOPR</a> i <a href="https://www.hzs.sk/">HZS</a>. Przed wyjściem w góry sprawdź je oraz stopień zagrożenia lawinowego.</p>
+        <p>Źródłem pochodzenia polskich danych radarowych i pomiarów jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy. Dane IMGW-PIB zostały przetworzone. Słowackie radary i stacje: <a href="https://opendata.shmu.sk">SHMÚ</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>), dane przetworzone. Modele i wyszukiwarka miejsc: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), w tym ALADIN czeskiej służby <a href="https://www.chmi.cz/">CHMI</a>. Ostrzeżenia: IMGW-PIB i SHMÚ przez <a href="https://meteoalarm.org/">MeteoAlarm</a>, mogą dotrzeć z opóźnieniem. Nazwy miejsc: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
       </footer>
     </aside>
   </main>

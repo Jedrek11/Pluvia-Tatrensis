@@ -13,7 +13,7 @@ export const ZRODLA = [
 // Bez wersji „seamless”: po swoich ok. 3 dniach dokleja ona ECMWF pod nazwą ALADIN, więc porównanie by kłamało.
 const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'Szwajcaria, mieszanka modeli' };
 
-const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m'];
+const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m', 'cloud_cover'];
 
 async function openMeteo({ lat, lon }, sygnal) {
   const q = new URLSearchParams({
@@ -31,7 +31,7 @@ async function openMeteo({ lat, lon }, sygnal) {
       const temp = p('temperature_2m')[i], opad = p('precipitation')[i + 1], kod = p('weather_code')[i + 1] ?? 3;
       return {
         ms: t * 1000, temp, opad, ...podziel(opad, p('snowfall')[i + 1], temp, kod),
-        kod, porywy: p('wind_gusts_10m')[i], dzien: p('is_day')[i] !== 0,
+        kod, porywy: p('wind_gusts_10m')[i], chmury: p('cloud_cover')[i], dzien: p('is_day')[i] !== 0,
       };
     }).filter((g) => g.temp != null && g.opad != null);
     return { ...z, godziny };
@@ -53,7 +53,7 @@ async function meteoblue({ lat, lon }, sygnal) {
     const temp = d.temperature[i], opad = d.precipitation[i], kod = pikto(d.pictocode[i]);
     return {
       ms: t * 1000, temp, opad, ...podziel(opad, opad * d.snowfraction[i] * CM_NA_MM, temp, kod),
-      kod, porywy: null, dzien: d.isdaylight[i] !== 0,
+      kod, porywy: null, chmury: null, dzien: d.isdaylight[i] !== 0,
     };
   }).filter((g) => g.ms >= od && g.temp != null);
   return { ...METEOBLUE, godziny };

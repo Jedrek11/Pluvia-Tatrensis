@@ -12,6 +12,12 @@ const RYSUNKI = {
   ulewa: ['Mocny deszcz', `<path d="${WYZEJ}"/><path d="m8 17-1.3 4M12 17l-1.3 4M16 17l-1.3 4"/>`],
   mieszany: ['Deszcz ze śniegiem', `<path d="${WYZEJ}"/><path d="m9 17-1 3"/><path d="M14.5 17v3.4M13 17.9l3 1.7M16 17.9l-3 1.7"/>`],
   snieg: ['Śnieg', `<path d="${WYZEJ}"/><path d="M8.5 17v3.4M7 17.9l3 1.7M10 17.9l-3 1.7M15 17v3.4M13.5 17.9l3 1.7M16.5 17.9l-3 1.7"/>`],
+  wiatr: ['Wiatr', '<path d="M3 9h10.500a2.500 2.500 0 1 0-2.400-3.200M3 13h15a2.600 2.600 0 1 1-2.500 3.300M3 17h7.500a2 2 0 1 1-1.900 2.600"/>'],
+  termometr: ['Temperatura', '<path d="M10 14.200V5.500a2 2 0 1 1 4 0v8.700a4 4 0 1 1-4 0Z"/><path d="M12 9v8.500M16.500 6h2M16.500 9h2"/>'],
+  slonceKsiezyc: ['Motyw', '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>'],
+  lupa: ['Szukaj', '<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'],
+  gwiazda: ['Zapisz miejsce', '<path d="m12 3.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8Z"/>'],
+  ostrzezenie: ['Ostrzeżenie', '<path d="M12 4 2.800 19.500h18.400Z"/><path d="M12 10v4.500M12 17v.2"/>'],
   burza: ['Burza', `<path d="${WYZEJ}"/><path d="m12.5 15.5-2.5 3.2h3.5L11 22"/>`],
 };
 

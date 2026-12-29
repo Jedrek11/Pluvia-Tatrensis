@@ -39,7 +39,7 @@ function zKolejki() {
 onmessage = async ({ data: z }) => {
   if (z.typ === 'zapas') {
     for (const k of surowe.keys()) if (!k.startsWith(z.przebieg)) surowe.delete(k);
-    kolejka = z.godziny.map((ms) => ({ przebieg: z.przebieg, warstwa: z.warstwa, ms }));
+    kolejka = z.lista;
     return zKolejki();
   }
   try {

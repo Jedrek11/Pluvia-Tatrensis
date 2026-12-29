@@ -1,0 +1,10 @@
+{
+  "name": "Pluvia: pogoda w Tatrach",
+  "short_name": "Pluvia",
+  "lang": "pl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c1514",
+  "theme_color": "#0c1514",
+  "icons": [{ "src": "/ikona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

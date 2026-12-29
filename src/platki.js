@@ -37,9 +37,8 @@ void main() {
   kolor = texture(u_znaki, vec2((p.x + .5 + (1. - v_snieg)) * .5, p.y + .5)) * v_kryje;
 }`;
 
-const CIEMNY = '#143c78';
 /** Dwa znaki obok siebie: płatek i kropla. Biel na granatowej obwódce widać i na jasnym, i na ciemnym opadzie. */
-function rysujZnaki() {
+function rysujZnaki(noc) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 64;
   const x = c.getContext('2d');
@@ -55,13 +54,15 @@ function rysujZnaki() {
   for (const [grubosc, barwa] of [[8.5, 'rgba(20,60,120,.8)'], [5, '#fff']]) {
     x.lineWidth = grubosc; x.strokeStyle = barwa; x.stroke(platek);
   }
-  x.lineWidth = 9; x.strokeStyle = CIEMNY; x.stroke(kropla);
+  for (const [grubosc, barwa] of noc ? [[11, 'rgba(12,40,84,.75)'], [6.5, '#fff']] : [[9, '#143c78']]) {
+    x.lineWidth = grubosc; x.strokeStyle = barwa; x.stroke(kropla);
+  }
   return c;
 }
 
 export function stworzPlatki(mapa) {
   const bezRuchu = matchMedia('(prefers-reduced-motion: reduce)');
-  let klatka = null, rodzaj = null, gl, program, vao, bufor, tekstura, miejsca = {}, ile = 0, zmiana = true, budzik = 0;
+  let nowyMotyw = false, noc = true, klatka = null, rodzaj = null, gl, program, vao, bufor, tekstura, miejsca = {}, ile = 0, zmiana = true, budzik = 0;
 
   /** Znaki stoją w siatce przypiętej do mapy, więc przy przesuwaniu jadą razem z nią. */
   function rozstaw() {
@@ -88,7 +89,7 @@ export function stworzPlatki(mapa) {
         if (!dx) break; // środek mokry: zostajemy w równej siatce
       }
       if (!moc) continue;
-      const co = rodzaj(k, w);
+      const co = rodzaj(w * SZER + k);
       const snieg = co === 'śnieg' || (co !== 'deszcz' && (i + j) & 1) ? 1 : 0;
       const los = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
       dane.push(mx, my, snieg, Math.min(1, Math.log2(1 + dekoduj(moc)) / 2.6), los);
@@ -100,6 +101,16 @@ export function stworzPlatki(mapa) {
   const odnow = () => { zmiana = true; };
   mapa.on('move', odnow);
   mapa.on('resize', odnow);
+
+  function wgrajZnaki() {
+    nowyMotyw = false;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tekstura);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, rysujZnaki(noc));
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
 
   const warstwa = {
     id: 'platki', type: 'custom', renderingMode: '2d',
@@ -127,12 +138,7 @@ export function stworzPlatki(mapa) {
       }
       gl.bindVertexArray(null);
       tekstura = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, tekstura);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, rysujZnaki());
-      gl.generateMipmap(gl.TEXTURE_2D);
+      wgrajZnaki();
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -144,6 +150,7 @@ export function stworzPlatki(mapa) {
         gl.bufferData(gl.ARRAY_BUFFER, dane, gl.DYNAMIC_DRAW);
       }
       if (!ile) return;
+      if (nowyMotyw) wgrajZnaki();
       const plotno = mapa.getCanvas();
       gl.useProgram(program);
       gl.uniformMatrix4fv(miejsca.u_macierz, false, defaultProjectionData.mainMatrix);
@@ -167,6 +174,7 @@ export function stworzPlatki(mapa) {
     warstwa,
     /** Nowa klatka radaru i funkcja mówiąca, co gdzie pada (null, gdy nie wiadomo: wtedy bez znaków). */
     pokaz(nowaKlatka, nowyRodzaj) { klatka = nowaKlatka ?? null; rodzaj = nowyRodzaj; zmiana = true; mapa.triggerRepaint(); },
+    motyw(m) { noc = m === 'noc'; nowyMotyw = true; },
     ile: () => ile,
   };
 }

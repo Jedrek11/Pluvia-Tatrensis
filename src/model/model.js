@@ -50,9 +50,9 @@ export function stworzModel({ naJest }) {
       if (pamiec.size > 14) pamiec.delete(pamiec.keys().next().value);
       return wpis.obietnica;
     },
-    /** Pobiera w tle godziny, które za chwilę będą potrzebne do odtwarzania. */
-    zapas(warstwa, godziny) {
-      if (zakres) pracownik.postMessage({ typ: 'zapas', przebieg: zakres.przebieg, warstwa, godziny: godziny.map((ms) => wPliku(warstwa, ms)) });
+    /** Pobiera w tle godziny, które za chwilę będą potrzebne do odtwarzania: [[warstwa, ms], …]. */
+    zapas(lista) {
+      if (zakres) pracownik.postMessage({ typ: 'zapas', przebieg: zakres.przebieg, lista: lista.map(([warstwa, ms]) => ({ przebieg: zakres.przebieg, warstwa, ms: wPliku(warstwa, ms) })) });
     },
   };
 }

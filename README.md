@@ -1,6 +1,7 @@
 # Pluvia Tatrensis
 
-Prosta mapa deszczu dla Tatr, Polski i Słowacji, z naciskiem na Zakopane: co było godzinę temu, co jest teraz, co będzie za godzinę.
+Prosta mapa pogody dla Tatr, Polski i Słowacji, z naciskiem na Zakopane: co było godzinę temu, co jest teraz, co będzie za godzinę
+i jak zapowiadają się najbliższe trzy dni.
 Nazwa po łacinie znaczy „tatrzański deszcz”.
 
 ## Uruchomienie
@@ -19,16 +20,28 @@ Strona otworzy się pod adresem http://localhost:5173.
 | Deszcz na mapie, Polska (co 5 min, 1 km) | radary IMGW-PIB, produkt SRI | dane publiczne, wymagane podanie źródła |
 | Deszcz na mapie, Słowacja (co 5 min) | radary SHMÚ, produkt CAPPI 2 km | CC BY 4.0 |
 | Deszcz za godzinę | liczymy sami z ruchu opadów (`src/radar/nowcast.js`) | |
-| Śnieg czy deszcz na mapie | temperatura z ICON-EU (Open-Meteo) przeliczona na wysokość terenu (Mapterhorn) | jak Open-Meteo i Mapterhorn |
+| Mapa na 3 dni: opad, wiatr, temperatura, chmury | pełne pola modelu ALADIN 2,3 km (ČHMÚ) z otwartego archiwum Open-Meteo | CC BY 4.0 |
+| Śnieg czy deszcz na radarze | temperatura z ALADIN przeliczona na wysokość terenu (Mapterhorn) | jak wyżej |
+| Ostrzeżenia | IMGW-PIB i SHMÚ przez MeteoAlarm | wymagane podanie źródła |
+| Szukanie miejsc | Open-Meteo Geocoding (GeoNames) | jak Open-Meteo |
+| Nazwa i powiat klikniętego miejsca | Nominatim (OpenStreetMap) | najwyżej jedno pytanie na sekundę |
 | Opad w górach, którego radar nie widzi | zgoda 6 modeli (Open-Meteo) | jak Open-Meteo |
 | Pomiary na stacjach | IMGW-PIB i SHMÚ | jak wyżej |
 | Modele: ALADIN, HARMONIE, ICON-EU, ECMWF, ARPEGE, GFS | Open-Meteo | bez opłat tylko do użytku niekomercyjnego |
 | meteoblue | wymaga własnego klucza, patrz niżej | zależnie od umowy |
 | Podkład mapy | OpenFreeMap, OpenStreetMap, Mapterhorn | wymagane podanie źródła |
 
+## Mapa
+
+- **Radar ±1 h** pokazuje pomiary i prognozę z ruchu opadów co 5 minut. **Prognoza 3 dni** pokazuje model ALADIN godzina po godzinie.
+- Warstwy: opad, wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
+- Tryb nocny jest domyślny. Przełącznik przy wyszukiwarce włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
+- Gwiazdka zapisuje miejsce w „Moich”. Cel jest też w adresie strony (`#49.2992/19.9496`), więc link prowadzi prosto do niego.
+- Pola modelu czyta serwer (`worker/model.js`) i wysyła pocięte do naszej mapy, od 17 do ok. 150 kB na godzinę i warstwę.
+
 ## Śnieg i deszcz
 
-- Na mapie płatki to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu zgadujemy z temperatury (`src/snieg.js`), a rysuje go `src/platki.js`.
+- Na mapie płatki to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu zgadujemy z temperatury (`src/warstwy.js`), a rysuje go `src/platki.js`.
 - Deszcz podajemy w mm, śnieg w cm (`src/opad.js`). Przelicznik to 0,7 cm śniegu na 1 mm wody, taki sam jak w Open-Meteo.
 - `public/wysokosci.bin` to gotowe wysokości terenu. Trzeba je zrobić od nowa (`node scripts/zrob-wysokosci.js`) tylko po zmianie siatki w `src/radar/siatka.js`.
 
@@ -67,8 +80,13 @@ Bez klucza strona działa normalnie, tylko bez tego źródła.
 
 ## Sprawdzanie
 
-- `npm test`: czy z liczb wychodzi właściwa odpowiedź („Zacznie padać ok. …”).
+- `npm test`: czy z liczb wychodzi właściwa odpowiedź („Zacznie padać ok. …”), czy pola modelu trafiają we właściwe miejsce na mapie i czy ostrzeżenia trafiają do właściwego powiatu.
 - `npm run sprawdz-prognoze`: cofa się w czasie i porównuje prognozę na godzinę z tym, co radar potem naprawdę pokazał.
+
+## Licencje bibliotek
+
+`@openmeteo/file-reader` jest na licencji GPL-2.0. Używa go tylko serwer (`worker/`), do przeglądarki nie trafia.
+Dopóki kod działa jako strona, to nic nie zmienia. Gdyby rozdawać komuś sam kod serwera, trzeba to zrobić na zasadach GPL.
 
 ## Publikacja
 

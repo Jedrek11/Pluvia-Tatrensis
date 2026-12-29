@@ -1,28 +1,61 @@
 import { Map as Mapa, Marker, NavigationControl, GeolocateControl, AttributionControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import adresWatku from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { NAROZNIKI, SZER, WYS, BRAK, PROG } from './radar/siatka.js';
-import { TABLICA, modelRGBA } from './radar/kolory.js';
+import { NAROZNIKI, SZER, WYS, BRAK, PROG, doPiksela, wSiatce } from './radar/siatka.js';
+import { TABLICE, modelRGBA } from './radar/kolory.js';
 import { el } from './pomoc.js';
 import { stworzPlatki } from './platki.js';
+import { stworzSmugi } from './smugi.js';
 
 setWorkerUrl(adresWatku);
 
+// Barwy mapy: [noc, dzień]. Reszta stylu jest wspólna.
+const BARWY = {
+  tlo: { 'background-color': ['#121d1c', '#e9eeea'] },
+  las: { 'fill-color': ['#16282380', '#cddacf'] },
+  zabudowa: { 'fill-color': ['#22302f', '#dcdfdb'] },
+  rzezba: {
+    'hillshade-shadow-color': ['#020607', '#39534a'], 'hillshade-highlight-color': ['#5d7f7a', '#ffffff'], 'hillshade-accent-color': ['#0a1414', '#5d746b'],
+  },
+  woda: { 'fill-color': ['#0a1519', '#c3cfd2'] },
+  rzeki: { 'line-color': ['#1b3038', '#b3c2c6'] },
+  drogi: { 'line-color': ['#3a4c4a', '#ffffff'] },
+  ulice: { 'line-color': ['#2f3f3d', '#ffffff'] },
+  szlaki: { 'line-color': ['#6d8279', '#8b9b92'] },
+  wojewodztwa: { 'line-color': ['#8fa59d', '#7d8f87'] },
+  granice: { 'line-color': ['#c3d3cc', '#40564d'] },
+  szczyty: { 'text-color': ['#d8ccb8', '#4a4036'] },
+  wsie: { 'text-color': ['#a9bbb4', '#40544c'] },
+  miasteczka: { 'text-color': ['#d5e0db', '#1d2f29'] },
+  miasta: { 'text-color': ['#f1f6f4', '#1d2f29'] },
+  wartosci: { 'text-color': ['#ffffff', '#14241f'] },
+  'wartosci-szczyty': { 'text-color': ['#ffffff', '#14241f'] },
+};
+const OBWODKA = ['rgba(8,16,15,.85)', 'rgba(246,249,247,.92)'];
+for (const w of ['szczyty', 'wsie', 'miasteczka', 'miasta', 'wartosci', 'wartosci-szczyty']) BARWY[w]['text-halo-color'] = OBWODKA;
+const farba = (id, motyw) => Object.fromEntries(Object.entries(BARWY[id] ?? {}).map(([k, [noc, dzien]]) => [k, motyw === 'noc' ? noc : dzien]));
+
 const NAZWA = ['coalesce', ['get', 'name:pl'], ['get', 'name']];
-const ATRAMENT = '#1d2f29';
-const OBWODKA = { 'text-halo-color': 'rgba(246,249,247,.92)', 'text-halo-width': 1.4 };
 const omt = (id, type, warstwa, reszta) => ({ id, type, source: 'omt', 'source-layer': warstwa, ...reszta });
-const miejsce = (id, klasa, minzoom, rozmiar, font, kolor = ATRAMENT) =>
+const miejsce = (id, klasa, minzoom, rozmiar, font) =>
   omt(id, 'symbol', 'place', {
     minzoom, filter: ['==', ['get', 'class'], klasa],
     layout: {
-      'text-field': NAZWA, 'text-font': [font], 'text-size': rozmiar, 'text-padding': 6,
+      'text-field': NAZWA, 'text-font': [font], 'text-size': rozmiar, 'text-padding': 11,
       'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'text-max-width': 8,
     },
-    paint: { 'text-color': kolor, ...OBWODKA },
+    paint: { 'text-halo-width': 1.4 },
   });
+const wartosci = (id, odstepy) => ({
+  id, type: 'symbol', source: 'wartosci', filter: ['==', ['get', 'szczyt'], id === 'wartosci-szczyty'],
+  layout: {
+    'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-allow-overlap': true, 'text-ignore-placement': true,
+    'text-offset': ['match', ['get', 'linie'], 2, ['literal', odstepy[1]], ['literal', odstepy[0]]],
+  },
+  paint: { 'text-halo-width': 1.5 },
+});
 
-const STYL = {
+const styl = (motyw) => ({
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: {
@@ -31,94 +64,159 @@ const STYL = {
       type: 'raster-dem', tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'], encoding: 'terrarium',
       tileSize: 512, maxzoom: 12, attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
     },
+    wartosci: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    stacje: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
-    { id: 'tlo', type: 'background', paint: { 'background-color': '#e9eeea' } },
-    omt('las', 'fill', 'landcover', { filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#cddacf', 'fill-opacity': 0.75 } }),
-    omt('zabudowa', 'fill', 'landuse', { filter: ['==', ['get', 'class'], 'residential'], paint: { 'fill-color': '#dcdfdb' } }),
+    { id: 'tlo', type: 'background' },
+    omt('las', 'fill', 'landcover', { filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-opacity': 0.75 } }),
+    omt('zabudowa', 'fill', 'landuse', { filter: ['==', ['get', 'class'], 'residential'] }),
     {
       id: 'rzezba', type: 'hillshade', source: 'teren',
-      paint: {
-        'hillshade-shadow-color': '#39534a', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#5d746b',
-        'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.2, 9, 0.38],
-      },
+      paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.25, 9, 0.42] },
     },
-    omt('woda', 'fill', 'water', { paint: { 'fill-color': '#c3cfd2' } }),
-    omt('rzeki', 'line', 'waterway', { minzoom: 8, paint: { 'line-color': '#b3c2c6', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 13, 1.6] } }),
+    omt('woda', 'fill', 'water'),
+    omt('rzeki', 'line', 'waterway', { minzoom: 8, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 13, 1.6] } }),
     omt('drogi', 'line', 'transportation', {
       minzoom: 7, filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary'], true, false],
-      paint: { 'line-color': '#ffffff', 'line-opacity': 0.85, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.6, 10, 1.4, 14, 5] },
+      paint: { 'line-opacity': 0.85, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.6, 10, 1.4, 14, 5] },
     }),
     omt('ulice', 'line', 'transportation', {
       minzoom: 12, filter: ['match', ['get', 'class'], ['tertiary', 'minor'], true, false],
-      paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 15, 4] },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 15, 4] },
     }),
     omt('szlaki', 'line', 'transportation', {
-      minzoom: 12, filter: ['==', ['get', 'class'], 'path'],
-      paint: { 'line-color': '#8b9b92', 'line-width': 0.8, 'line-dasharray': [3, 2] },
+      minzoom: 12, filter: ['==', ['get', 'class'], 'path'], paint: { 'line-width': 0.8, 'line-dasharray': [3, 2] },
     }),
-    omt('wojewodztwa', 'line', 'boundary', { filter: ['==', ['get', 'admin_level'], 4], paint: { 'line-color': '#7d8f87', 'line-width': 0.6, 'line-opacity': 0.55 } }),
+    omt('wojewodztwa', 'line', 'boundary', { filter: ['==', ['get', 'admin_level'], 4], paint: { 'line-width': 0.6, 'line-opacity': 0.5 } }),
     omt('granice', 'line', 'boundary', {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-      paint: { 'line-color': '#40564d', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 10, 2] },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 10, 1.8] },
     }),
+    {
+      id: 'stacje', type: 'circle', source: 'stacje',
+      paint: {
+        'circle-color': ['get', 'kolor'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3, 9, 6],
+      },
+    },
     omt('szczyty', 'symbol', 'mountain_peak', {
-      minzoom: 10.5,
+      // Z daleka tylko najwyższe, z bliska wszystkie.
+      minzoom: 8.4, filter: ['>=', ['coalesce', ['get', 'ele'], 0], ['step', ['zoom'], 2450, 9.5, 1950, 10.5, 0]],
       layout: {
         'text-field': ['concat', '▲\n', NAZWA, ['case', ['has', 'ele'], ['concat', '\n', ['to-string', ['get', 'ele']], ' m'], '']],
-        'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-padding': 10, 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ele'], 0]],
+        'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-padding': 12, 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ele'], 0]],
       },
-      paint: { 'text-color': '#4a4036', ...OBWODKA },
+      paint: { 'text-halo-width': 1.4 },
     }),
-    miejsce('wsie', 'village', 9.5, 11.5, 'Noto Sans Regular', '#40544c'),
+    miejsce('wsie', 'village', 9.5, 11.5, 'Noto Sans Regular'),
     miejsce('miasteczka', 'town', 7, ['interpolate', ['linear'], ['zoom'], 7, 11, 12, 15], 'Noto Sans Regular'),
     miejsce('miasta', 'city', 4, ['interpolate', ['linear'], ['zoom'], 5, 12, 10, 18], 'Noto Sans Bold'),
-  ],
-};
+    wartosci('wartosci', [[0, 1.3], [0, 1.85]]),
+    wartosci('wartosci-szczyty', [[0, 2.35], [0, 2.9]]),
+  ].map((w) => ({ ...w, paint: { ...w.paint, ...farba(w.id, motyw) } })),
+});
+/** Dane kończą się prostokątem, więc przy brzegu rozpływają się, zamiast urywać jak nożem. */
+const BRZEG = 46;
+function rozmyjBrzeg(piksele) {
+  const scisz = (i, f) => { const p = piksele[i]; piksele[i] = (((p >>> 24) * f) << 24 | (p & 0xffffff)) >>> 0; };
+  for (let w = 0; w < WYS; w++) {
+    const pion = Math.min(w, WYS - 1 - w);
+    for (let k = 0; k < SZER; k++) {
+      const d = Math.min(pion, k, SZER - 1 - k);
+      if (d >= BRZEG) { k = SZER - 1 - BRZEG; continue; } // środek wiersza pomijamy
+      const x = d / BRZEG;
+      scisz(w * SZER + k, x * x * (3 - 2 * x));
+    }
+  }
+}
+const PODPISY = ['miasta', 'miasteczka', 'wsie', 'szczyty'];
 
 const TATRY = { center: [20.0, 49.3], zoom: 8.7 };
 const KRAJE = { polska: [[14.0, 48.95], [24.3, 54.9]], slowacja: [[16.8, 47.7], [22.6, 49.65]] };
 
-export function stworzMape(pojemnik, { cel, naCel }) {
+const maly = () => matchMedia('(max-width: 820px)').matches;
+
+export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   const mapa = new Mapa({
-    container: pojemnik, style: STYL, ...TATRY,
+    container: pojemnik, style: styl(motyw), center: [cel.lon, cel.lat + 0.02], zoom: TATRY.zoom,
     minZoom: 4.4, maxZoom: 14, maxBounds: [[6, 45], [32, 59]],
     attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     locale: {
       'NavigationControl.ZoomIn': 'Przybliż', 'NavigationControl.ZoomOut': 'Oddal',
       'GeolocateControl.FindMyLocation': 'Celuj w moje położenie', 'GeolocateControl.LocationNotAvailable': 'Położenie niedostępne',
-      'AttributionControl.ToggleAttribution': 'Źródła mapy', 'Map.Title': 'Mapa opadów',
+      'AttributionControl.ToggleAttribution': 'Źródła mapy', 'Map.Title': 'Mapa pogody',
     },
   });
   mapa.touchZoomRotate.disableRotation();
   mapa.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+  // Na małym ekranie podpis źródeł zwija się po chwili do guzika „i”, bo zasłaniałby legendę.
+  if (maly()) setTimeout(() => pojemnik.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 5000);
   mapa.addControl(new NavigationControl({ showCompass: false }), 'top-right');
   const gps = new GeolocateControl({ showUserLocation: false, fitBoundsOptions: { maxZoom: 10 } });
   gps.on('geolocate', ({ coords }) => naCel({ lat: coords.latitude, lon: coords.longitude }));
   mapa.addControl(gps, 'top-right');
 
-  // Deszcz rysujemy na płótnie w odwzorowaniu mapy i podkładamy pod granice oraz napisy.
+  // Pogodę rysujemy na płótnie w odwzorowaniu mapy i podkładamy pod granice oraz napisy.
   const plotno = document.createElement('canvas');
   plotno.width = SZER; plotno.height = WYS;
   const ctx = plotno.getContext('2d');
   const obraz = ctx.createImageData(SZER, WYS);
   const piksele = new Uint32Array(obraz.data.buffer);
-  const platki = stworzPlatki(mapa);
-  let gotowa = false;
+  const platki = stworzPlatki(mapa), smugi = stworzSmugi(mapa);
+  platki.motyw(motyw); smugi.motyw(motyw);
+  let gotowa = false, etykieta = null, podpisane = [], nakladki = {};
   mapa.on('load', () => {
-    mapa.addSource('deszcz', { type: 'canvas', canvas: plotno, coordinates: NAROZNIKI, animate: false });
-    mapa.addLayer({ id: 'deszcz', type: 'raster', source: 'deszcz', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'wojewodztwa');
+    mapa.addSource('pogoda', { type: 'canvas', canvas: plotno, coordinates: NAROZNIKI, animate: false });
+    mapa.addLayer({ id: 'pogoda', type: 'raster', source: 'pogoda', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'wojewodztwa');
     mapa.addLayer(platki.warstwa, 'wojewodztwa');
+    mapa.addLayer(smugi.warstwa, 'wojewodztwa');
     gotowa = true;
     odswiez();
+    for (const [zrodlo, cechy] of Object.entries(nakladki)) mapa.getSource(zrodlo).setData(cechy);
+    podpisz();
   });
   function odswiez() {
+    rozmyjBrzeg(piksele);
+    ctx.putImageData(obraz, 0, 0);
     if (!gotowa) return;
-    const z = mapa.getSource('deszcz');
+    const z = mapa.getSource('pogoda');
     z.play();
     mapa.once('render', () => z.pause());
     mapa.triggerRepaint();
   }
+  function naklad(zrodlo, features) {
+    nakladki[zrodlo] = { type: 'FeatureCollection', features };
+    if (gotowa) mapa.getSource(zrodlo).setData(nakladki[zrodlo]);
+  }
+
+  // Liczby pod nazwami: bierzemy te miejscowości i szczyty, których podpisy naprawdę widać.
+  function podpisz() {
+    if (!gotowa) return;
+    const widziane = new Map();
+    for (const { layer, geometry, properties: p } of mapa.queryRenderedFeatures({ layers: PODPISY })) {
+      if (geometry.type !== 'Point') continue;
+      const [lon, lat] = geometry.coordinates;
+      const nazwa = p['name:pl'] ?? p.name ?? '';
+      if (!wSiatce(lon, lat)) continue;
+      const [k, w] = doPiksela(lon, lat).map(Math.round);
+      widziane.set(`${nazwa}${k}/${w}`, {
+        punkt: [lon, lat], i: w * SZER + k, szczyt: layer.id === 'szczyty', ele: p.ele ?? null, linie: nazwa.length > 13 && /[\s-]/.test(nazwa) ? 2 : 1,
+      });
+    }
+    podpisane = [...widziane.values()];
+    wypisz();
+  }
+  function wypisz() {
+    naklad('wartosci', !etykieta ? [] : podpisane.map((p) => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates: p.punkt }, properties: { t: etykieta(p.i, p.szczyt ? p.ele : null), szczyt: p.szczyt, linie: p.linie },
+    })).filter((f) => f.properties.t));
+  }
+  let odliczanie = 0;
+  const niebawem = (ms) => { clearTimeout(odliczanie); odliczanie = setTimeout(podpisz, ms); };
+  mapa.on('movestart', () => clearTimeout(odliczanie));
+  mapa.on('moveend', () => niebawem(380)); // napisy pojawiają się z krótkim przenikaniem
+  mapa.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) niebawem(450); });
 
   const tekst = el('span.tabliczka-tekst');
   const znak = el('div.cel', {}, el('div.tabliczka', {}, tekst), el('div.celownik'));
@@ -129,11 +227,13 @@ export function stworzMape(pojemnik, { cel, naCel }) {
 
   return {
     /**
-     * rodzaj: funkcja z snieg.js albo null, gdy nie wiadomo, czy to śnieg.
-     * gory: opad z modeli (gory.js). Rysujemy go tylko tam, gdzie radar nic nie widzi. Zwraca, czy coś dodał.
+     * klatka: bajty natężenia, rodzaj: (numer piksela) → co pada albo null, gdy nie wiadomo.
+     * gory: opad z modeli (gory.js), rysowany tylko tam, gdzie radar nic nie widzi. Zwraca, czy coś dodał.
      */
-    pokazDeszcz(klatka, rodzaj, gory) {
-      if (klatka) for (let i = 0; i < piksele.length; i++) piksele[i] = TABLICA[klatka[i]];
+    pokazOpad(klatka, rodzaj, gory) {
+      smugi.pokaz(null);
+      const barwy = TABLICE.opad;
+      if (klatka) for (let i = 0; i < piksele.length; i++) piksele[i] = barwy[klatka[i]];
       else piksele.fill(0);
       let calosc = klatka, dodane = false;
       if (klatka && gory) {
@@ -147,10 +247,27 @@ export function stworzMape(pojemnik, { cel, naCel }) {
           dodane = true;
         }
       }
-      ctx.putImageData(obraz, 0, 0);
       platki.pokaz(calosc, rodzaj);
       odswiez();
       return dodane;
+    },
+    /** Pole ciągłe: temperatura, porywy albo chmury. smugi: {u, v}, gdy ma być widać kierunek wiatru. */
+    pokazPole(nazwa, pole, od, wiatr) {
+      const barwy = TABLICE[nazwa], koniec = barwy.length - 1;
+      for (let i = 0; i < piksele.length; i++) { const n = pole[i] - od; piksele[i] = barwy[n < 0 ? 0 : n > koniec ? koniec : n]; }
+      platki.pokaz(null, null);
+      smugi.pokaz(wiatr ?? null);
+      odswiez();
+    },
+    /** fn(numer piksela, wysokość szczytu albo null) → tekst pod nazwą. */
+    etykiety(fn) { etykieta = fn; wypisz(); },
+    stacje(lista) {
+      naklad('stacje', lista.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { kolor: s.kolor } })));
+    },
+    motyw(m) {
+      platki.motyw(m); smugi.motyw(m);
+      const przemaluj = () => { for (const id of Object.keys(BARWY)) for (const [k, v] of Object.entries(farba(id, m))) mapa.setPaintProperty(id, k, v); };
+      if (gotowa) przemaluj(); else mapa.once('load', przemaluj);
     },
     ustawCel({ lat, lon }, najedz) {
       marker.setLngLat([lon, lat]);
@@ -158,9 +275,8 @@ export function stworzMape(pojemnik, { cel, naCel }) {
     },
     podpisz(t) { tekst.textContent = t; },
     widok(ktory) {
-      // Na telefonie u góry mapy leżą przyciski i legenda, więc kraj ma się zmieścić pod nimi.
-      const gora = matchMedia('(max-width: 820px)').matches ? 128 : 16;
-      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: { top: gora, bottom: 16, left: 16, right: 16 } });
+      // Przyciski, warstwy i legenda leżą na mapie, więc kraj ma się zmieścić między nimi.
+      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: maly() ? { top: 56, bottom: 60, left: 16, right: 48 } : { top: 56, bottom: 60, left: 16, right: 90 } });
       else mapa.easeTo(TATRY);
     },
   };
