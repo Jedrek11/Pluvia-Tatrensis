@@ -1,6 +1,7 @@
 // Pośrednik: polskie i słowackie radary nie pozwalają czytać swoich plików wprost z przeglądarki,
 // więc pobieramy je tutaj i zapamiętujemy, żeby nie odpytywać ich przy każdym gościu.
 import STACJE_SK from './stacje-sk.json';
+import { przebieg, klatka, wysokosci, NAZWY } from './model.js';
 
 const IMGW = 'https://danepubliczne.imgw.pl';
 const SHMU = 'https://opendata.shmu.sk/meteorology';
@@ -146,6 +147,16 @@ function meteoblue(url, env, ctx) {
   });
 }
 
+const MODEL = new RegExp(`^/api/model/(\\d{10})/(${NAZWY})/(\\d{10})$`);
+async function pole([, start, warstwa, godzina], ctx) {
+  const zrob = klatka(start, warstwa, godzina);
+  if (!zrob) return json({ blad: 'zły czas' }, 0, 400);
+  return zPamieci(`model/${start}/${warstwa}/${godzina}`, ctx, () => zrob().catch((e) => {
+    if (e.brak) return json({ blad: 'brak tej godziny' }, 0, 404);
+    throw e;
+  }));
+}
+
 export default {
   async fetch(zadanie, env, ctx) {
     const url = new URL(zadanie.url);
@@ -154,6 +165,10 @@ export default {
       if (url.pathname === '/api/radar/najnowszy') return await najnowszy(ctx);
       const r = url.pathname.match(/^\/api\/radar\/(pl|sk)\/(\d{12})$/);
       if (r) return await radar(r[1], r[2], ctx);
+      if (url.pathname === '/api/model') return await zPamieci('model', ctx, async () => json(await przebieg(), 600));
+      if (url.pathname === '/api/model/wysokosci') return await zPamieci('model/wysokosci', ctx, wysokosci);
+      const m = url.pathname.match(MODEL);
+      if (m) return await pole(m, ctx);
       if (url.pathname === '/api/stacje') return await stacje(ctx);
       if (url.pathname === '/api/meteoblue') return await meteoblue(url, env, ctx);
     } catch (e) {

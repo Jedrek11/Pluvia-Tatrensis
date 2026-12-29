@@ -9,12 +9,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
-    "test": "node --test scripts/test-werdykt.js",
+    "test": "node --test scripts/test-werdykt.js scripts/test-model.js",
     "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",
+    "@openmeteo/file-reader": "^0.0.21",
     "jsfive": "^0.4.2",
     "maplibre-gl": "^6.23.1"
   },
