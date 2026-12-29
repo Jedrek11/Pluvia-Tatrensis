@@ -93,6 +93,7 @@ Strona jest dla ludzi z Zakopanego i turystów, nie dla meteorologów. Piszemy �
 ## Śnieg i deszcz
 
 - Na mapie płatki to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu zgadujemy z temperatury (`src/warstwy.js`), a rysuje go `src/platki.js`.
+- Znaki stoją w miejscu, w równej siatce przypiętej do mapy. Jedna kropla to deszcz do 1 mm na godzinę, dwie to od 1 mm, trzy to od 2,5 mm. Im mocniejszy śnieg, tym większy płatek.
 - Deszcz podajemy w mm, śnieg w cm (`src/opad.js`). Przelicznik to 0,7 cm śniegu na 1 mm wody, taki sam jak w Open-Meteo.
 - `public/wysokosci.bin` to gotowe wysokości terenu. Trzeba je zrobić od nowa (`node scripts/zrob-wysokosci.js`) tylko po zmianie siatki w `src/radar/siatka.js`.
 

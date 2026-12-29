@@ -51,7 +51,7 @@ a { color: inherit; text-underline-offset: 2px; text-decoration-color: color-mix
 .ikona { width: 1.7rem; height: 1.7rem; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .barwna { stroke: none; overflow: visible; }
 .barwna .s { fill: var(--i-slonce); } .barwna .k { fill: var(--i-ksiezyc); } .barwna .c { fill: var(--i-chmura); } .barwna .d { fill: var(--i-chmura2); }
-.barwna .w { fill: var(--i-woda); } .barwna .b { fill: var(--i-piorun); } .barwna .r { fill: var(--i-rtec); }
+.barwna .w { fill: var(--i-woda); } .barwna .wb { fill: none; stroke: #fff; stroke-width: .26; opacity: .75; } .barwna .b { fill: var(--i-piorun); } .barwna .r { fill: var(--i-rtec); }
 .barwna :is(.p, .f, .m, .v, .t, .rr) { fill: none; stroke-width: 1.7; }
 .barwna .p { stroke: var(--i-promien); stroke-width: 1.9; } .barwna .f { stroke: var(--i-platek); stroke-width: 1.25; } .barwna .m { stroke: var(--i-mgla); }
 .barwna .v { stroke: var(--i-wiatr); } .barwna .t { stroke: var(--i-chmura2); stroke-width: 1.5; } .barwna .rr { stroke: var(--i-rtec); stroke-width: 2.2; }
@@ -328,6 +328,7 @@ td.noc, th.noc { background: var(--pas-nocy); }
 .legenda-dodatek { display: flex; align-items: center; gap: .5rem; margin-top: .25rem; }
 .legenda-dodatek i { flex: none; width: 1rem; height: .75rem; border-radius: 4px; }
 .legenda-dodatek .legenda-stacja { width: .8rem; height: .8rem; margin: 0 .1rem; border-radius: 50%; border: 2px solid #fff; background: var(--c-deszcz); box-shadow: 0 0 0 1px rgb(20 36 31 / .35); }
+.znak-opadu.pelny { fill: currentColor; stroke: none; }
 .znak-opadu { width: 1rem; height: 1rem; margin-right: .3rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Wartość pod myszką */

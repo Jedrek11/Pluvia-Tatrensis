@@ -3,15 +3,16 @@ import { el, liczba } from './pomoc.js';
 import { kolorMm, kolorSumy, KOLOR_MODELU } from './radar/kolory.js';
 import { CM_NA_MM } from './opad.js';
 import { WARSTWY } from './warstwy.js';
+import { KROPLA } from './ikony.js';
 
 const PROGI = [0.1, 0.5, 2, 5, 15], PROGI_SUMY = [1, 5, 15, 40, 80];
-const znak = (sciezka) => {
+const znak = (rysunek) => {
   const t = document.createElement('template');
-  t.innerHTML = `<svg class="znak-opadu" viewBox="0 0 16 16" aria-hidden="true"><path d="${sciezka}"/></svg>`;
+  t.innerHTML = `<svg class="znak-opadu${rysunek === KROPLE ? ' pelny' : ''}" viewBox="0 0 16 16" aria-hidden="true">${rysunek}</svg>`;
   return t.content.firstChild;
 };
-const KROPLE = 'M6 3 4 9M12 6l-2 6';
-const PLATEK = 'M8 1.5v13M2.4 4.7l11.2 6.6M13.6 4.7 2.4 11.3M6 2.8l2 1.7 2-1.7M6 13.2l2-1.7 2 1.7';
+const KROPLE = [[5, 6.8, 2.7], [11.2, 11, 2.7]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(14) scale(${r})" d="${KROPLA}"/>`).join('');
+const PLATEK = '<path d="M8 1.5v13M2.4 4.7l11.2 6.6M13.6 4.7 2.4 11.3M6 2.8l2 1.7 2-1.7M6 13.2l2-1.7 2 1.7"/>';
 
 /** Pasek z tymi samymi barwami co mapa. Każdy kolor wypada dokładnie pod swoją liczbą. */
 const rampa = (progi, kolor) => el('div.legenda-rampa', { style: `--ile:${progi.length};--rampa:linear-gradient(90deg, ${progi.map((v, i) => `${kolor(v)} ${(((i + 0.5) / progi.length) * 100).toFixed(1)}%`).join()})` });

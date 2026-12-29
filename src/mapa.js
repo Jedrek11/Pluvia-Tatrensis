@@ -332,7 +332,8 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     /** Ile dołu mapy zasłania pasek w telefonie: cel ma być na środku tego, co widać. */
     odstep(dol) { mapa.setPadding(dol ? { top: 60, bottom: dol, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 }); },
     podpisz(t) { tekst.textContent = t; },
-    wstrzymaj(tak) { platki.wstrzymaj(tak); smugi.wstrzymaj(tak); },
+    /** Pod zasłoniętą mapą smugi wiatru nie muszą płynąć. */
+    wstrzymaj(tak) { smugi.wstrzymaj(tak); },
     widok(ktory) {
       // Przyciski, warstwy i legenda leżą na mapie, więc kraj ma się zmieścić między nimi.
       if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: telefon.matches ? { top: 10, bottom: 16, left: 12, right: 12 } : maly() ? { top: 56, bottom: 60, left: 16, right: 48 } : { top: 56, bottom: 60, left: 16, right: 90 } });
