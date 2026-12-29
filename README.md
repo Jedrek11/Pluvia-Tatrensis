@@ -13,6 +13,9 @@ npm run dev
 
 Strona otworzy się pod adresem http://localhost:5173.
 
+Na telefonie w tej samej sieci wifi: `npm run telefon`, a potem adres komputera z portem 4200 (np. `http://192.168.1.35:4200`).
+Przez zwykłe http przeglądarka nie pozwala na pracę bez zasięgu, własne położenie ani guzik udostępniania. To zadziała dopiero po https.
+
 ## Skąd są dane
 
 | Co | Źródło | Warunki |
@@ -34,14 +37,26 @@ Strona otworzy się pod adresem http://localhost:5173.
 
 ## Mapa
 
-- **Radar ±1 h** pokazuje pomiary i prognozę z ruchu opadów co 5 minut. **Prognoza 3 dni** pokazuje model ALADIN godzina po godzinie.
-- Warstwy: opad, suma (ile deszczu i śniegu spadnie od teraz do wybranej godziny), wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
+- **Najbliższa godzina** pokazuje radar: co było godzinę temu, co jest teraz i co będzie za godzinę, co 5 minut. **Na 3 dni** pokazuje model ALADIN godzina po godzinie.
+- Warstwy: czy pada, ile spadnie (deszcz i śnieg od teraz do wybranej godziny), wiatr (kolor to porywy, smugi to kierunek i siła), temperatura, chmury. Opisuje je `src/warstwy.js`, skale barw są w `src/radar/kolory.js`.
 - Tryb nocny jest domyślny. Przełącznik przy wyszukiwarce włącza jasny motyw (`src/motyw.js`), strona pamięta wybór.
 - Na komputerze wartość widać od razu pod myszką, a spacja odtwarza mapę.
 - Gwiazdka zapisuje miejsce w „Moich”. Cel jest też w adresie strony (`#49.2992/19.9496`), więc link prowadzi prosto do niego.
 - Pola modelu czyta serwer (`worker/model.js`) i wysyła pocięte do naszej mapy, od 17 do ok. 150 kB na godzinę i warstwę.
 
 - Kółka na mapach wiatru i temperatury to pomiary ze stacji w tych samych barwach co model, więc widać, gdzie model się myli.
+
+## Telefon
+
+Mapa zajmuje cały ekran, a na dole stoi pasek z odpowiedzią i czasem. Reszta jest w panelu, który wysuwa się palcem w górę (`src/telefon.js`).
+
+- Panel to zwykłe przewijanie strony nad nieruchomą mapą, więc ma rozpęd i nie wymaga własnej obsługi gestów.
+- Na mapie są tylko szukanie i jeden guzik. Pod nim czekają warstwy, legenda i widoki Tatry, Polska, Słowacja.
+- Cel zmienia stuknięcie w mapę. Przeciąganie zawsze przesuwa samą mapę.
+
+## Język
+
+Strona jest dla ludzi z Zakopanego i turystów, nie dla meteorologów. Piszemy „nie pada”, a nie „sucho”; „wiatr do 50 km/h”, a nie „porywy”. Nazwy modeli pojawiają się tylko tam, gdzie wybiera się prognozę.
 
 ## Kiedy wyjść
 

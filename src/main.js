@@ -4,6 +4,7 @@ import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import './style.css';
 import { motyw, ustawMotyw } from './motyw.js'; // przed resztą, bo wybiera skale barw
+import { telefon, ulozTelefon } from './telefon.js';
 import { wlaczPraceBezSieci, pokazBrakSieci, zapisano } from './siec.js';
 import Pracownik from './radar/pracownik.js?worker';
 import { stworzMape } from './mapa.js';
@@ -81,10 +82,11 @@ const stan = {
   mapaModelu: true, // false, gdy pól modelu nie da się pobrać
 };
 
-const mapa = stworzMape($('mapa'), { cel: stan.cel, motyw: motyw(), naCel: (c) => ustawCel(c) });
+const mapa = stworzMape($('mapa'), { cel: stan.cel, motyw: motyw(), naCel: (c) => { if (!zamknietoMenu()) ustawCel(c); } });
 const model = stworzModel({ naJest: (warstwa, ms) => { stan.gotowe.add(`${warstwa}/${ms}`); zaplanuj(); } });
 const legenda = stworzLegende($('legenda'));
-const os = stworzOs($('czas'), { naZmiane: () => pokazMape(), naTryb: ustawTryb });
+const os = stworzOs($('czas'), { naZmiane: () => pokazMape(), naTryb: ustawTryb, naOpis: (o) => { ogladany = o; rysujMini(); } });
+let ogladany = null, odpowiedz = null; // chwila z suwaka i odpowiedź na „czy będzie padać”
 const porownanie = stworzPorownanie($('porownanie'));
 const doPorownania = () => [stan.zrodla, stan.teraz, stan.cel.nazwa ?? 'wybrane miejsce'];
 const aladin = () => stan.zrodla.find((z) => z.id === ALADIN);
@@ -230,7 +232,17 @@ function podpiszCel() {
     const pole = model.podReka(stan.warstwa, os.wybrany());
     if (pole && wSiatce(stan.cel.lon, stan.cel.lat)) { const w = WARSTWY[stan.warstwa]; tekst = (w.krotko ?? w.tekst)(pole, piksel(stan.cel)); }
   }
-  mapa.podpisz(`${stan.cel.nazwa ?? 'Wybrane miejsce'}: ${tekst}`);
+  mapa.podpisz(telefon.matches ? tekst : `${stan.cel.nazwa ?? 'Wybrane miejsce'}: ${tekst}`);
+}
+/** Pasek na dole telefonu: przy „teraz” odpowiedź, a po przesunięciu suwaka to, co będzie o tej porze. */
+function rysujMini() {
+  if (!ogladany || !odpowiedz) return;
+  const { czas, kiedy, co, stan: jak } = ogladany, teraz = stan.warstwa === 'opad' && stan.tryb === 'godzina' && kiedy === 'teraz';
+  const stare = stan.zapis && Date.now() - stan.zapis > 20 * MIN && `prognoza z ${dataDnia(stan.zapis) === dataDnia(Date.now()) ? '' : `${dataDnia(stan.zapis).slice(8)}.${dataDnia(stan.zapis).slice(5, 7)}, `}${godzina(stan.zapis)}`;
+  $('mini-gdzie').textContent = `${stan.cel.nazwa ?? 'Wybrane miejsce'}, ${stare || (teraz ? `teraz ${czas}` : `${kiedy} ${czas}`)}`;
+  const tekst = teraz ? odpowiedz.glowne : co;
+  $('mini-co').textContent = tekst[0].toUpperCase() + tekst.slice(1);
+  $('mini').className = teraz ? odpowiedz.stan : jak ?? 'inne';
 }
 const wybraneZrodlo = () => stan.zrodla.find((z) => z.id === stan.wybrane) ?? stan.zrodla[0];
 
@@ -245,6 +257,8 @@ function rysuj() {
     stacje: najblizszeStacje(stan.cel, stan.stacje, stan.teraz), zrodla: stan.zrodla,
   });
   pokazWerdykt($('werdykt'), w);
+  odpowiedz = w;
+  rysujMini();
   naRadarze = w.krotko;
   podpiszCel();
   const spoznienie = stan.T ? (Date.now() - stan.T) / MIN : 0;
@@ -287,15 +301,16 @@ function osRadaru(klatki) {
   const opis = (i) => {
     const s = klatki[i], min = (i - SRODEK) * 5;
     const wzgledem = min === 0 ? 'teraz' : min < 0 ? `${min === -60 ? '1 h' : `${-min} min`} temu` : `za ${min === 60 ? '1 h' : `${min} min`}`;
-    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, ${tekstZMapy(ms[i])}` };
-    if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżych danych z radaru` };
+    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, ${tekstZMapy(ms[i])}`, kiedy: wzgledem, co: tekstZMapy(ms[i]) };
+    if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżych danych z radaru`, kiedy: wzgledem, co: 'brak świeżych danych', stan: 'czeka' };
     // Czas gramatyczny idzie za suwakiem: padało, pada, będzie padać.
     const [nie, tak, moze] = min < 0 ? ['nie padało', 'padał', 'mógł padać'] : min ? ['nie będzie padać', 'będzie padać', 'może padać'] : ['nie pada', 'pada', 'może padać'];
     const pada = !s ? 'wczytuję mapę' : !s.punkt ? 'tu radar nie sięga'
       : s.punkt.bajt >= PROG ? `${tak} ${s.co}, ${zWody(dekoduj(s.punkt.bajt), s.co, ' na godz.')}`
       : s.model ? `${moze} ${s.co}, ${zWody(s.model, s.co, ' na godz.')}`
       : s.gory ? `raczej ${nie}` : nie; // w górach pusty radar to jeszcze nie pewność
-    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}` };
+    const jak = !s?.punkt ? 'czeka' : s.punkt.bajt >= PROG ? 'pada' : s.model ? 'moze' : 'sucho';
+    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}`, kiedy: wzgledem, co: pada, stan: jak };
   };
   const skok = (nazwa, i, od, koniec) => ({ nazwa, kiedy: godzina(ms[i]), i, od, do: koniec });
   return {
@@ -304,6 +319,7 @@ function osRadaru(klatki) {
   };
 }
 
+const krotkiDzien = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'short' });
 const dlugiDzien = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long' });
 function osModelu() {
   const od = pelnaGodzina(), koniec = model.zakres()?.do ?? od + 48 * GODZ;
@@ -327,9 +343,10 @@ function osModelu() {
   });
   const opis = (i) => {
     const d = dni.find((x) => i >= x.od && i < x.do);
-    return { czas: godzina(ms[i]), opis: `${d.nazwa.toLocaleLowerCase('pl')}, ${tekstZMapy(ms[i])}` };
+    const kiedy = d.nazwa.toLocaleLowerCase('pl'), co = tekstZMapy(ms[i]), pole = stan.warstwa === 'opad' && wSiatce(stan.cel.lon, stan.cel.lat) && model.podReka('opad', ms[i]);
+    return { czas: godzina(ms[i]), opis: `${kiedy}, ${co}`, kiedy, co, stan: pole ? (pole.mapa[piksel(stan.cel)] >= PROG ? 'pada' : 'sucho') : null };
   };
-  return { tryb: 'dni', ms, teraz: 0, tempo: 230, sloty, opis, skoki: dni.map((d) => ({ nazwa: d.nazwa[0].toUpperCase() + d.nazwa.slice(1), i: d.i, od: d.od, do: d.do })) };
+  return { tryb: 'dni', ms, teraz: 0, tempo: 230, sloty, opis, skoki: dni.map((d) => ({ nazwa: d.nazwa[0].toUpperCase() + d.nazwa.slice(1), krotka: ['Dziś', 'Jutro'].includes(d.nazwa) ? null : krotkiDzien.format(ms[d.od]).replace('.', '').replace(/^./, (c) => c.toUpperCase()), i: d.i, od: d.od, do: d.do })) };
 }
 
 function ustawTryb(tryb, ms) {
@@ -473,7 +490,13 @@ function rysujSzczegoly() {
 }
 
 const alarmy = () => wybierzOstrzezenia(stan.ostrzezenia?.lista ?? [], stan.okolica, stan.teraz);
-const rysujOstrzezenia = () => { pokazOstrzezenia($('ostrzezenia'), alarmy(), stan.teraz, stan.ostrzezenia, pewnosc(stan.ostrzezenia, stan.okolica)); rysujPory(); };
+const rysujOstrzezenia = () => { pokazOstrzezenia($('ostrzezenia'), alarmy(), stan.teraz, stan.ostrzezenia, pewnosc(stan.ostrzezenia, stan.okolica)); rysujPory(); rysujAlarm(); };
+function rysujAlarm() {
+  const lista = alarmy(), stopien = Math.max(0, ...lista.map((o) => o.stopien)), znak = $('mini-alarm');
+  znak.hidden = !stopien;
+  znak.className = `stopien-${stopien}`;
+  if (stopien) { znak.replaceChildren(ikona('ostrzezenie')); znak.setAttribute('aria-label', 'Są ostrzeżenia'); znak.setAttribute('role', 'img'); }
+}
 function rysujPory() {
   pokazPory($('pory'), pory(stan.zrodla, stan.cel, alarmy(), stan.teraz), stan.teraz, { lawinowy: najwyzszyStopien(stan.lawiny, stan.cel, stan.teraz), ostrzezenia: pewnosc(stan.ostrzezenia, stan.okolica) }, (ms) => {
     if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); } else porownanie.otworz(...doPorownania(), ms);
@@ -522,8 +545,11 @@ function rysujMiejsca() {
 }
 function zaznaczWarstwe() {
   for (const b of $('warstwy').children) { const tak = b.dataset.warstwa === stan.warstwa; b.setAttribute('aria-checked', tak); b.tabIndex = tak ? 0 : -1; }
+  const w = WARSTWY[stan.warstwa];
+  $('guzik-warstwy').replaceChildren(ikona(w.ikona), el('span', {}, w.nazwa));
+  $('guzik-warstwy').setAttribute('aria-label', `Co pokazać na mapie, teraz: ${w.nazwa}`);
 }
-$('warstwy').append(...Object.entries(WARSTWY).map(([id, w]) => el('button', { type: 'button', role: 'radio', 'data-warstwa': id, onclick: () => ustawWarstwe(id) },
+$('warstwy').append(...Object.entries(WARSTWY).map(([id, w]) => el('button', { type: 'button', role: 'radio', 'data-warstwa': id, onclick: () => { ustawWarstwe(id); menu(false); } },
   ikona(w.ikona), el('span', {}, w.nazwa))));
 $('warstwy').addEventListener('keydown', (e) => {
   const krok = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -533,6 +559,20 @@ $('warstwy').addEventListener('keydown', (e) => {
   ustawWarstwe(nowa);
   $('warstwy').querySelector(`[data-warstwa="${nowa}"]`).focus();
 });
+// Na telefonie warstwy, legenda i widoki krajów czekają pod jednym guzikiem, żeby nie zasłaniały mapy.
+let zamkniete = 0;
+const zamknietoMenu = () => performance.now() - zamkniete < 600; // to stuknięcie miało tylko schować menu
+function menu(otworz) {
+  $('guzik-warstwy').setAttribute('aria-expanded', otworz);
+  document.querySelector('.okno-mapy').classList.toggle('menu', otworz);
+}
+$('guzik-warstwy').onclick = () => menu($('guzik-warstwy').getAttribute('aria-expanded') !== 'true');
+document.addEventListener('pointerdown', (e) => {
+  if ($('guzik-warstwy').getAttribute('aria-expanded') !== 'true' || e.target.closest?.('#guzik-warstwy, #warstwy, .widoki')) return;
+  menu(false);
+  if (e.target.closest?.('#mapa')) zamkniete = performance.now();
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
 $('udostepnij').append(ikona('udostepnij'));
 $('udostepnij').onclick = async () => {
   const guzik = $('udostepnij'), tytul = `Pluvia: ${stan.cel.nazwa ?? 'pogoda'}`;
@@ -568,7 +608,7 @@ $('motyw').onclick = () => {
   pokazMape();
 };
 stworzSzukanie($('szukaj'), $('wyniki'), { znane: () => [...stan.moje, ...MIEJSCA], naWybor: (m) => { ustawCel(m, true); pokazSkutek(); } });
-for (const w of ['tatry', 'polska', 'slowacja']) $(`widok-${w}`).onclick = () => mapa.widok(w);
+for (const w of ['tatry', 'polska', 'slowacja']) $(`widok-${w}`).onclick = () => { mapa.widok(w); menu(false); };
 $('otworz-porownanie').onclick = () => porownanie.otworz(...doPorownania());
 $('ponow').onclick = () => wczytajPrognozy(anuluj.signal);
 
@@ -599,6 +639,10 @@ function odswiez(wszystko = false) {
   if (stan.okolica === null) opiszOkolice(stan.cel, anuluj.signal);
 }
 
+ulozTelefon({
+  mini: $('mini'), czas: $('czas'), szukaj: document.querySelector('.szukaj'), oknoMapy: document.querySelector('.okno-mapy'), scena: document.querySelector('.scena'),
+  naPasek: (wys) => mapa.odstep(wys),
+});
 podpiszMotyw();
 rysujMiejsca();
 zaznaczWarstwe();

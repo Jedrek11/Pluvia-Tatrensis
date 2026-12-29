@@ -4,6 +4,7 @@ import adresWatku from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { NAROZNIKI, SZER, WYS, BRAK, PROG, doPiksela, wSiatce } from './radar/siatka.js';
 import { TABLICE, modelRGBA } from './radar/kolory.js';
 import { el } from './pomoc.js';
+import { telefon } from './telefon.js';
 import { stworzPlatki } from './platki.js';
 import { stworzSmugi } from './smugi.js';
 
@@ -150,15 +151,13 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     },
   });
   mapa.touchZoomRotate.disableRotation();
-  // Na telefonie prawą stronę zajmują warstwy, więc środek mapy leży trochę w lewo i tabliczka celu się mieści.
-  if (maly()) mapa.setPadding({ right: 66 });
   mapa.addControl(new AttributionControl({ compact: true }), 'bottom-right');
   // Na małym ekranie podpis źródeł zwija się po chwili do guzika „i”, bo zasłaniałby legendę.
   if (maly()) setTimeout(() => pojemnik.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 5000);
   mapa.addControl(new NavigationControl({ showCompass: false }), 'top-right');
   const gps = new GeolocateControl({ showUserLocation: false, fitBoundsOptions: { maxZoom: 10 } });
   gps.on('geolocate', ({ coords }) => naCel({ lat: coords.latitude, lon: coords.longitude }));
-  mapa.addControl(gps, 'top-right');
+  if (isSecureContext) mapa.addControl(gps, 'top-right'); // bez https przeglądarka i tak nie poda położenia
 
   // Pogodę rysujemy na płótnie w odwzorowaniu mapy i podkładamy pod granice oraz napisy.
   const nowePlotno = () => { const p = document.createElement('canvas'); p.width = SZER; p.height = WYS; return p; };
@@ -320,10 +319,12 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
       marker.setLngLat([lon, lat]);
       if (najedz) mapa.easeTo({ center: [lon, lat], zoom: Math.max(mapa.getZoom(), 9) });
     },
+    /** Ile dołu mapy zasłania pasek w telefonie: cel ma być na środku tego, co widać. */
+    odstep(dol) { mapa.setPadding(dol ? { top: 60, bottom: dol, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 }); },
     podpisz(t) { tekst.textContent = t; },
     widok(ktory) {
       // Przyciski, warstwy i legenda leżą na mapie, więc kraj ma się zmieścić między nimi.
-      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: maly() ? { top: 56, bottom: 60, left: 16, right: 0 } : { top: 56, bottom: 60, left: 16, right: 90 } });
+      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: telefon.matches ? { top: 10, bottom: 16, left: 12, right: 12 } : maly() ? { top: 56, bottom: 60, left: 16, right: 48 } : { top: 56, bottom: 60, left: 16, right: 90 } });
       else mapa.easeTo(TATRY);
     },
   };

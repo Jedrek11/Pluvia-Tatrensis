@@ -76,10 +76,17 @@ function zastrzezenie(dane, wiadomo, teraz) {
 export function pokazOstrzezenia(kontener, lista, teraz, dane, wiadomo) {
   const uwaga = zastrzezenie(dane, wiadomo, teraz);
   kontener.hidden = !lista.length && !uwaga;
-  kontener.replaceChildren(...[uwaga].filter(Boolean), ...lista.map((o) => el(`details.ostrzezenie.stopien-${o.stopien}`, {},
+  const wiersz = (o) => el(`details.ostrzezenie.stopien-${o.stopien}`, {},
     el('summary', {}, ikona('ostrzezenie'),
       el('span', {}, el('b', {}, `${o.nazwa}${o.wiatr ? ` do ${o.wiatr.at(-1)} km/h` : ''}`), el('span.ostrzezenie-stopien', {}, `stopień ${o.stopien} z 3`),
         el('span.ostrzezenie-kiedy', {}, `${o.obok ? (o.kod.startsWith('SK') ? 'Słowacka strona Tatr, ' : 'Polska strona Tatr, ') : ''}${kiedy(o, teraz)}`))),
     el('p', { lang: o.kod.startsWith('SK') ? 'sk' : 'pl' }, o.opis),
-    el('p', {}, el('a', { href: o.kod.startsWith('SK') ? 'https://www.shmu.sk/sk/?page=987' : 'https://meteo.imgw.pl/dyn/?osmet=true', target: '_blank', rel: 'noreferrer' }, `Komunikat ${o.kod.startsWith('SK') ? 'SHMÚ' : 'IMGW'}, powiat ${o.obszar}`)))));
+    el('p', {}, el('a', { href: o.kod.startsWith('SK') ? 'https://www.shmu.sk/sk/?page=987' : 'https://meteo.imgw.pl/dyn/?osmet=true', target: '_blank', rel: 'noreferrer' }, `Komunikat ${o.kod.startsWith('SK') ? 'SHMÚ' : 'IMGW'}, powiat ${o.obszar}`)));
+  // Od razu widać najsilniejsze, reszta czeka pod jednym wierszem.
+  const najsilniejsze = lista.length && lista.reduce((a, b) => (b.stopien > a.stopien ? b : a)), reszta = lista.filter((o) => o !== najsilniejsze);
+  const rozwiniete = kontener.querySelector('.ostrzezenia-reszta')?.open ?? false;
+  kontener.replaceChildren(...[
+    uwaga, najsilniejsze && wiersz(najsilniejsze),
+    reszta.length === 1 ? wiersz(reszta[0]) : reszta.length > 1 && el('details.ostrzezenia-reszta', { open: rozwiniete }, el('summary', {}, `Jeszcze ${reszta.length} ostrzeżenia`.replace(/([5-9]|1\d) ostrzeżenia/, '$1 ostrzeżeń')), reszta.map(wiersz)),
+  ].filter(Boolean));
 }

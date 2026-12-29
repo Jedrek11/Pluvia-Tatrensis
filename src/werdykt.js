@@ -95,7 +95,7 @@ export function werdykt({ sloty, srodek, teraz, zrodlo, zrodla = [], bezModeli =
         stan = 'sucho';
         krotko = `do ${do_} nie pada`;
         glowne = 'Nie będzie padać';
-        drugie = `Przynajmniej do ${do_}. Szansa na ${co}: ${naDziesiatki(najwieksza)}.`;
+        drugie = `Do ${do_} nie powinno padać. Szansa, że jednak popada: ${naDziesiatki(najwieksza)}.`;
       }
     }
   }

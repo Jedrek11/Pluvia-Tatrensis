@@ -2,7 +2,7 @@
 // Ścieżka suwaka jest jednocześnie wykresem w wybranym miejscu, więc jednym ruchem widać i mapę, i liczby.
 import { el } from './pomoc.js';
 
-export function stworzOs(kontener, { naZmiane, naTryb }) {
+export function stworzOs(kontener, { naZmiane, naTryb, naOpis }) {
   let uklad = null, wybrany = 0, gra = null, kolumny = [];
 
   const graj = el('button.graj', { type: 'button', 'aria-label': 'Odtwórz', onclick: () => (gra ? stop() : start()) });
@@ -11,9 +11,14 @@ export function stworzOs(kontener, { naZmiane, naTryb }) {
   const slupki = el('div.slupki', { 'aria-hidden': 'true' });
   const suwak = el('input.suwak', { type: 'range', min: 0, step: 1, 'aria-label': 'Czas na mapie' });
   suwak.addEventListener('input', () => { stop(); wybierz(+suwak.value); });
+  // Palec, który zaczął na suwaku, ale pociągnął panel w górę, nie ma zmieniać godziny.
+  let przedDotykiem = 0;
+  suwak.addEventListener('pointerdown', () => { przedDotykiem = wybrany; }, true);
+  suwak.addEventListener('pointercancel', () => wybierz(przedDotykiem));
   const skoki = el('div.skoki');
-  const tryby = [['godzina', 'Najbliższa godzina'], ['dni', 'Na 3 dni']].map(([id, nazwa]) =>
-    el('button', { type: 'button', 'data-tryb': id, onclick: () => { stop(); naTryb(id); } }, nazwa));
+  const obieNazwy = (dluga, krotka) => (krotka ? [el('span.dlugi', {}, dluga), el('span.krotki', {}, krotka)] : dluga);
+  const tryby = [['godzina', 'Najbliższa godzina', 'Godzina'], ['dni', 'Na 3 dni']].map(([id, nazwa, krotka]) =>
+    el('button', { type: 'button', 'data-tryb': id, onclick: () => { stop(); naTryb(id); } }, obieNazwy(nazwa, krotka)));
   kontener.append(
     el('div.czas-gora', {}, graj, el('div.czas-napis', {}, czas, opis), el('div.tryby', { role: 'group', 'aria-label': 'Zakres czasu' }, tryby)),
     el('div.tor', {}, slupki, suwak),
@@ -25,6 +30,7 @@ export function stworzOs(kontener, { naZmiane, naTryb }) {
     czas.textContent = o.czas;
     opis.textContent = o.opis;
     suwak.setAttribute('aria-valuetext', `${o.czas}, ${o.opis}`);
+    naOpis(o);
   }
 
   function wybierz(i) {
@@ -72,7 +78,7 @@ export function stworzOs(kontener, { naZmiane, naTryb }) {
         kontener.dataset.tryb = nowy.tryb;
         tryby.forEach((b) => b.setAttribute('aria-pressed', b.dataset.tryb === nowy.tryb));
         skoki.replaceChildren(...nowy.skoki.map((s) => el('button.skok', { type: 'button', style: `--waga:${s.do - s.od}`, onclick: () => { stop(); wybierz(s.i); } },
-          el('span.skok-nazwa', {}, s.nazwa), s.kiedy && el('span.skok-czas', {}, s.kiedy))));
+          el('span.skok-nazwa', {}, obieNazwy(s.nazwa, s.krotka)), s.kiedy && el('span.skok-czas', {}, s.kiedy))));
       }
       kolumny.forEach((k, i) => {
         const s = nowy.sloty[i];

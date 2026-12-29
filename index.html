@@ -21,6 +21,7 @@
           <button type="button" id="widok-polska">Polska</button>
           <button type="button" id="widok-slowacja">Słowacja</button>
         </div>
+        <button type="button" id="guzik-warstwy" aria-expanded="false" aria-controls="warstwy"></button>
         <div id="warstwy" class="warstwy" role="radiogroup" aria-label="Co pokazać na mapie"></div>
         <div id="legenda" class="legenda" role="img" aria-label="Legenda mapy"></div>
       </div>
@@ -28,6 +29,11 @@
     </section>
 
     <aside class="panel">
+      <button type="button" id="mini" aria-expanded="false">
+        <span class="mini-tekst"><span id="mini-gdzie"></span><strong id="mini-co">Sprawdzam pogodę</strong></span>
+        <span id="mini-alarm" hidden></span>
+        <span class="mini-strzalka" aria-hidden="true"></span>
+      </button>
       <header class="naglowek">
         <span class="znak">Pluvia</span>
         <span id="stan-radaru" role="status"></span>
@@ -55,16 +61,16 @@
         <div id="ostrzezenia" hidden></div>
         <div id="lawiny" hidden></div>
         <div id="pory" role="group" aria-label="Kiedy wyjść" hidden></div>
-        <p class="wskazowka">Kliknij na mapie miejsce, które Cię interesuje, albo wybierz:</p>
+        <p class="wskazowka">Wskaż na mapie miejsce, które Cię interesuje, albo wybierz:</p>
         <div id="miejsca"></div>
       </section>
 
       <section class="prognoza" aria-labelledby="tytul-prognozy">
         <div class="tytul-z-guzikiem">
           <h2 id="tytul-prognozy">Co mówią różne prognozy</h2>
-          <button type="button" id="otworz-porownanie" disabled>Porównaj na 5 dni</button>
+          <button type="button" id="otworz-porownanie" disabled><span class="dlugi">Porównaj na 5 dni</span><span class="krotki">Porównaj</span></button>
         </div>
-        <p class="wskazowka">Ile spadnie przez najbliższą dobę: deszcz w mm, śnieg w cm. Kliknij prognozę, żeby zobaczyć ją godzina po godzinie.</p>
+        <p class="wskazowka">Ile spadnie przez najbliższą dobę: deszcz w mm, śnieg w cm. Wybierz prognozę, żeby zobaczyć ją godzina po godzinie.</p>
         <p id="blad-prognozy" hidden>Nie udało się pobrać prognoz. <button type="button" id="ponow">Spróbuj ponownie</button></p>
         <div id="zrodla" role="radiogroup" aria-label="Źródło prognozy"></div>
         <h2>Godzina po godzinie<span id="ktore-zrodlo"></span></h2>

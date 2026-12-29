@@ -23,7 +23,7 @@ const pyt = (o) => werdykt({ srodek: 12, teraz, zrodlo: zrodlo([]), stacje: null
 test('sucho', () => {
   const w = pyt({ sloty: sloty(Array(13).fill(0)) });
   assert.equal(w.glowne, 'Nie będzie padać');
-  assert.match(w.drugie, /Przynajmniej do 20:30/);
+  assert.match(w.drugie, /Do 20:30 nie powinno padać/);
   assert.match(w.pozniej, /nie powinno padać/);
 });
 test('zacznie padać za pół godziny', () => {

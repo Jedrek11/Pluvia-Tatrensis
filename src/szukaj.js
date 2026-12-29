@@ -56,7 +56,7 @@ export function stworzSzukanie(pole, lista, { znane, naWybor }) {
       const inne = await znajdz(t, signal);
       const razem = [...swoje, ...inne.filter((r) => !swoje.some((s) => Math.hypot(s.lat - r.lat, s.lon - r.lon) < 0.02))].slice(0, 7);
       pokaz(razem, razem.length ? '' : `Nie ma tu miejsca „${t}”.`);
-    } catch { if (!signal.aborted) pokaz(swoje, swoje.length ? '' : 'Wyszukiwarka nie odpowiada. Kliknij miejsce na mapie.'); }
+    } catch { if (!signal.aborted) pokaz(swoje, swoje.length ? '' : 'Wyszukiwarka nie odpowiada. Wskaż miejsce na mapie.'); }
   }
 
   pole.addEventListener('input', () => { clearTimeout(budzik); budzik = setTimeout(szukaj, 220); });

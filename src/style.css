@@ -107,6 +107,7 @@ h1 { font: 600 2.1rem/1.05 var(--waski); text-wrap: balance; }
 .ostrzezenie b { font-weight: 600; }
 .ostrzezenie-stopien { margin-left: .5rem; font-size: .85rem; color: var(--atrament-2); white-space: nowrap; }
 .ostrzezenie-kiedy { display: block; font-size: .9rem; color: var(--atrament-2); }
+.ostrzezenia-reszta > summary { padding: .5rem .2rem; font-size: .925rem; color: var(--atrament-2); cursor: pointer; border-bottom: 1px solid var(--kreska); }
 .ostrzezenie p { padding: 0 .2rem .6rem 2.8rem; font-size: .9rem; }
 
 /* Lawiny: numer w barwach europejskiej skali, które turyści znają ze schronisk */
@@ -325,38 +326,98 @@ tr > :first-child {
 [data-tryb='dni'] .skoki { gap: 1px; }
 [data-tryb='dni'] .skok { flex: var(--waga) 1 0; min-width: 3.6rem; justify-content: center; }
 
-/* Telefon: mapa z osią czasu trzyma się góry, odpowiedź i prognoza przewijają się pod nią */
+/* Mały ekran, wspólne dla telefonu w pionie i w poziomie */
 @media (max-width: 820px) {
   .uklad { display: block; height: auto; }
-  .scena { height: 72dvh; min-height: 31rem; }
-  .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; border-right: 0; padding: .8rem 1rem 2rem; overflow: visible; }
-  .panel > * { grid-column: 1 / -1; order: 4; min-width: 0; }
-  /* Szukanie i motyw w jednym rzędzie, żeby odpowiedź była jak najwyżej */
-  .naglowek { display: contents; }
-  .znak { display: none; }
-  .szukaj { grid-column: 1; order: 1; margin: 0; }
-  #motyw { order: 2; align-self: center; }
-  #bez-sieci { order: 3; }
-  #stan-radaru { order: 5; grid-column: 1 / -1; margin: 1.2rem 0 0; text-align: left; }
+  .panel { padding: .8rem 1rem 2rem; border-right: 0; overflow: visible; }
   .miejsce { margin-top: .7rem; }
-  #czas { padding: .6rem 1rem .7rem; }
-  .tor { height: 2.6rem; margin-top: .5rem; }
-  .czas-opis { font-size: .9rem; }
-  .czas-gora { flex-wrap: wrap; row-gap: .5rem; }
-  .czas-napis { flex: 1; min-height: 3.3rem; align-content: center; }
-  .widoki { left: .6rem; top: .6rem; }
-  .legenda { left: .6rem; bottom: .6rem; }
-  .legenda span { width: 1.7rem; }
-  /* Na dotyku mapę przybliża się palcami, więc zostaje samo celowanie w położenie */
+  /* Na dotyku mapę przybliża się palcami, więc zostaje samo „tam, gdzie jestem” */
   .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
-  .warstwy { top: 58px; right: 10px; }
-  .warstwy button { flex-direction: column; gap: 0; padding: .25rem .3rem; min-width: 3.6rem; font-size: .75rem; line-height: 1.2; }
-  .warstwy .ikona { width: 1.4rem; height: 1.4rem; margin: auto; }
-  .skok { padding: .35rem .5rem; gap: .35rem; }
+  .legenda span { width: 1.7rem; }
+  .suwak { touch-action: pan-y; }
   #godziny { margin-inline: -1rem; }
   tr > :first-child { padding-left: 1rem; }
   .dni th span { left: 6.9rem; }
   .glowne { font-size: 1.95rem; }
+}
+
+/* Telefon: mapa na cały ekran, na dole pasek z odpowiedzią i czasem, a panel wjeżdża na nią przy przewijaniu */
+#mini, #guzik-warstwy { display: none; }
+@media (max-width: 820px) and (min-height: 481px) {
+  html { overscroll-behavior-y: contain; scroll-snap-type: y proximity; }
+  .uklad { position: relative; padding-top: calc(100svh - var(--pasek, 10rem)); }
+  .uklad::before { content: ''; position: absolute; top: 0; height: 1px; width: 1px; scroll-snap-align: start; }
+  .scena { position: fixed; inset: 0 0 auto; height: 100lvh; }
+  .panel { position: relative; z-index: 2; min-height: 100svh; padding-top: 0; background: var(--papier); border-radius: 14px 14px 0 0; box-shadow: 0 -2px 14px rgb(0 0 0 / .3); display: flex; flex-direction: column; scroll-snap-align: start; }
+
+  #mini {
+    position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: .6rem; margin: 0 -1rem; padding: .85rem 1rem .55rem; border: 0; border-radius: 14px 14px 0 0;
+    text-align: left; color: #fff; background: var(--swierk); transition: background-color .25s;
+  }
+  #mini::before { content: ''; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: currentColor; opacity: .45; }
+  #mini.pada { background: var(--deszcz); }
+  #mini.moze { background: var(--moze); }
+  #mini.czeka { background: var(--czeka); }
+  #mini.inne { background: var(--plansza); color: var(--atrament); }
+  .mini-tekst { flex: 1; min-width: 0; display: grid; }
+  .mini-tekst > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mini-gdzie { font-size: .9rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  #mini-co { font: 600 1.6rem/1.15 var(--waski); }
+  #mini-alarm:not([hidden]) { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: rgb(0 0 0 / .32); color: #ffd25e; }
+  #mini-alarm .ikona { width: 1.35rem; height: 1.35rem; margin-top: 4px; }
+  #mini-alarm.stopien-2 { color: #ff9a4d; } #mini-alarm.stopien-3 { color: #ff8d97; }
+  #mini-alarm .ikona { color: inherit; }
+  #mini.inne #mini-alarm { background: var(--puste); color: var(--pomaranczowy); }
+  .mini-strzalka { flex: none; width: .75rem; height: .75rem; margin: .35rem .3rem 0; border: solid currentColor; border-width: 2.5px 0 0 2.5px; rotate: 45deg; transition: rotate .2s; }
+  #mini[aria-expanded='true'] .mini-strzalka { rotate: 225deg; margin-top: -.25rem; }
+
+  #czas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem .6rem; margin: 0 -1rem; padding: .55rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border: 0; }
+  .czas-gora { display: contents; }
+  .czas-napis { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .graj { grid-area: 1 / 1; }
+  .tor { grid-area: 1 / 2 / 2 / -1; height: 2.75rem; margin: 0; }
+  .skoki { grid-area: 2 / 1 / 3 / 3; margin: 0; }
+  .skok { flex: 1; justify-content: center; padding: .3rem .2rem; border-color: transparent; background: var(--puste); }
+  .skok-czas { display: none; }
+  [data-tryb='dni'] .skoki { gap: .4rem; }
+  [data-tryb='dni'] .skok { flex: 1; min-width: 0; }
+  /* Drugi zakres czasu to jeden guzik na końcu rzędu */
+  .tryby { grid-area: 2 / 3; flex: none; margin: 0; padding: 0; background: none; }
+  .tryby button { min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--obrys); color: var(--atrament); }
+  .tryby button[aria-pressed='true'] { display: none; }
+
+  /* Na mapie zostaje szukanie i jeden guzik; reszta otwiera się pod nim */
+  .szukaj { position: absolute; z-index: 3; top: calc(.6rem + env(safe-area-inset-top)); left: .6rem; right: 6rem; margin: 0; }
+  #szukaj { height: 3rem; border-color: transparent; border-radius: 8px; background: var(--szklo); box-shadow: var(--cien); }
+  #guzik-warstwy {
+    position: absolute; z-index: 3; top: calc(.6rem + env(safe-area-inset-top)); right: .6rem; display: grid; justify-items: center; align-content: center; width: 4.9rem; height: 3rem; padding: 0;
+    border: 0; border-radius: 8px; background: var(--szklo); box-shadow: var(--cien); font-size: .75rem; font-weight: 600; line-height: 1.1; color: var(--atrament); white-space: nowrap; overflow: hidden;
+  }
+  #guzik-warstwy .ikona { width: 1.45rem; height: 1.45rem; margin: 0; }
+  #guzik-warstwy[aria-expanded='true'] { background: var(--swierk); color: #fff; }
+  .widoki, .warstwy, .legenda { display: none; }
+  .menu .warstwy { display: grid; z-index: 3; top: calc(4rem + env(safe-area-inset-top)); right: .6rem; border-radius: 8px; }
+  .menu .warstwy button { min-height: 2.9rem; padding-right: 1.1rem; font-size: 1rem; }
+  .menu .widoki { display: grid; z-index: 2; top: calc(4rem + env(safe-area-inset-top)); left: .6rem; }
+  .menu .legenda { display: block; left: .6rem; bottom: calc(var(--pasek) + .6rem + 100lvh - 100svh); }
+  .maplibregl-ctrl-top-right { top: calc(3.6rem + env(safe-area-inset-top)) !important; }
+  .menu .maplibregl-ctrl-top-right { visibility: hidden; }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-geolocate { width: 2.75rem; height: 2.75rem; }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl:has(.maplibregl-ctrl-zoom-in) { display: none; }
+  .maplibregl-ctrl-bottom-right { bottom: calc(var(--pasek) + 100lvh - 100svh) !important; }
+
+  /* Cel jest na środku ekranu, tam gdzie zwykle ląduje palec: przesuwanie ma ruszać mapę, a cel zmienia stuknięcie */
+  .cel { pointer-events: none; }
+
+  /* W panelu nie powtarzamy tego, co już mówi pasek */
+  .panel > .naglowek { order: 1; margin-top: 1.6rem; }
+  .panel > .stopka { order: 2; }
+  .znak { display: none; }
+  #stan-radaru { margin: 0 auto 0 0; text-align: left; }
+  h1 { font-size: 1.7rem; }
+  .drogowskaz { margin: .5rem 0; padding: 0; background: none !important; color: inherit; clip-path: none; }
+  .drogowskaz .glowne { display: none; }
+  .drogowskaz .drugie { margin: 0; }
 }
 
 /* Telefon w poziomie: mało wysokości, więc warstwy leżą w rzędzie, a mapa i oś czasu mieszczą się razem */
@@ -364,6 +425,8 @@ tr > :first-child {
   .uklad { display: block; height: auto; }
   .panel { border-right: 0; overflow: visible; }
   .scena { height: 100dvh; min-height: 0; }
+  .widoki { left: .6rem; top: .6rem; }
+  .legenda { left: .6rem; bottom: .6rem; }
   .warstwy { top: .6rem; right: 56px; grid-auto-flow: column; }
   .warstwy button { flex-direction: column; gap: 0; min-width: 3.4rem; min-height: 0; padding: .15rem .3rem; font-size: .7rem; line-height: 1.2; }
   .warstwy .ikona { width: 1.25rem; height: 1.25rem; margin: auto; }
@@ -373,11 +436,6 @@ tr > :first-child {
   .tor { height: 2.1rem; margin-top: .2rem; }
   .skoki { margin-top: .3rem; }
   .skok { min-height: 2.1rem; padding-block: .1rem; }
-}
-
-@media (max-width: 560px) {
-  .tryby { order: 3; flex: 1 0 100%; margin: 0; }
-  .tryby button { flex: 1; min-height: 2.6rem; }
 }
 
 /* Porównanie modeli: jeden kursor czasu biegnie przez wszystkie wykresy */
