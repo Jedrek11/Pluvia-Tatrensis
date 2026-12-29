@@ -227,7 +227,8 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   function wypiszPodglad() {
     const gdzie = myszka && odczyt && wSiatce(myszka.lngLat.lng, myszka.lngLat.lat);
     const [k, w] = gdzie ? doPiksela(myszka.lngLat.lng, myszka.lngLat.lat).map(Math.round) : [];
-    const t = gdzie && odczyt(w * SZER + k);
+    const stacja = gdzie && gotowa && mapa.queryRenderedFeatures(myszka.point, { layers: ['stacje'] })[0]?.properties.t;
+    const t = stacja || (gdzie && odczyt(w * SZER + k));
     podglad.hidden = !t;
     if (!t) return;
     podglad.textContent = t;
@@ -285,7 +286,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     /** fn(numer piksela, wysokość szczytu albo null) → tekst pod nazwą. */
     etykiety(fn) { etykieta = fn; wypisz(); },
     stacje(lista) {
-      naklad('stacje', lista.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { kolor: s.kolor } })));
+      naklad('stacje', lista.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { kolor: s.kolor, t: s.t } })));
     },
     motyw(m) {
       platki.motyw(m); smugi.motyw(m);

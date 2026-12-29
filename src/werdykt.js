@@ -10,12 +10,14 @@ const MOZE = 0.15;
 const zGory = (s) => s[0].toUpperCase() + s.slice(1);
 const naDziesiatki = (p) => (p < 0.05 ? 'poniżej 5%' : `ok. ${Math.round(p * 10) * 10}%`);
 
-/** Najbliższa stacja, która naprawdę mierzy opad, oraz najbliższa z temperaturą. */
-export function najblizszeStacje(cel, stacje) {
+const WAZNY = 100 * MIN; // starszy pomiar nie mówi już nic o tym, co jest teraz
+/** Najbliższa stacja, która naprawdę mierzy opad, najbliższa z temperaturą i najbliższa z wiatrem. */
+export function najblizszeStacje(cel, stacje, teraz = 0) {
   const blisko = stacje.map((s) => ({ ...s, km: odlegloscKm(cel, s) })).sort((a, b) => a.km - b.km);
-  const opad = blisko.find((s) => s.opad !== null);
-  const temp = blisko.find((s) => s.temp !== null);
-  return { opad: opad?.km < 15 ? opad : null, temp: temp?.km < 15 ? temp : null };
+  const opad = blisko.find((s) => s.opad !== null && s.opadMs > teraz - WAZNY);
+  const temp = blisko.find((s) => s.temp !== null && s.tempMs > teraz - WAZNY);
+  const wiatr = blisko.find((s) => s.porywy != null && s.porywyMs > teraz - WAZNY);
+  return { opad: opad?.km < 15 ? opad : null, temp: temp?.km < 15 ? temp : null, wiatr: wiatr?.km < 8 ? wiatr : null };
 }
 
 const wGodzinie = (z, ms) => z?.godziny.find((x) => x.ms <= ms && ms < x.ms + 60 * MIN);
@@ -120,12 +122,17 @@ export const nazwaStacji = (n) => n !== n.toLocaleUpperCase('pl') ? n
   : n.toLocaleLowerCase('pl').replace(/(^|[\s-])\p{L}/gu, (l) => l.toLocaleUpperCase('pl'));
 
 function opisStacji(stacje, co) {
-  const o = stacje?.opad, t = stacje?.temp;
-  if (!o && !t) return null;
+  const { opad: o, temp: t, wiatr: w } = stacje ?? {};
+  // Deszcz, temperaturę i wiatr mierzą czasem różne stacje, więc każda dostaje własne zdanie.
+  const zdania = new Map();
+  const dopisz = (s, tekst) => { if (!zdania.has(s.nazwa)) zdania.set(s.nazwa, { s, czesci: [] }); zdania.get(s.nazwa).czesci.push(tekst); };
+  if (o) {
+    const padalo = o.temp == null ? co : rodzajOpadu(o.temp);
+    dopisz(o, o.opad >= 0.05 ? `${zWody(o.opad, padalo)}${padalo === 'śnieg' ? ' śniegu' : ''} w ${o.minuty} min o ${godzina(o.opadMs)}` : `${o.pada ? 'śladowy opad' : 'sucho'} o ${godzina(o.opadMs)}`);
+  }
+  if (t && (!o || t.nazwa === o.nazwa || t.km < 8)) dopisz(t, `${stopnie(t.temp)}C o ${godzina(t.tempMs)}`);
+  if (w) dopisz(w, `porywy ${w.porywy} km/h`);
+  if (!zdania.size) return null;
   const gdzie = (s) => `${nazwaStacji(s.nazwa)} (${s.km < 1.5 ? 'na miejscu' : `${Math.round(s.km)} km stąd`})`;
-  const czesci = [];
-  const padalo = o && (o.temp == null ? co : rodzajOpadu(o.temp));
-  if (o) czesci.push(o.opad >= 0.05 ? `${zWody(o.opad, padalo)}${padalo === 'śnieg' ? ' śniegu' : ''} w ${o.minuty} min o ${godzina(o.opadMs)}` : `${o.pada ? 'śladowy opad' : 'sucho'} o ${godzina(o.opadMs)}`);
-  if (t && (!o || t.nazwa === o.nazwa)) czesci.push(`${stopnie(t.temp)}C o ${godzina(t.tempMs)}`);
-  return `Stacja ${gdzie(o ?? t)}: ${czesci.join(', ')}.`;
+  return `${[...zdania.values()].sort((a, b) => a.s.km - b.s.km).map(({ s, czesci }) => `Stacja ${gdzie(s)}: ${czesci.join(', ')}`).join('. ')}.`;
 }

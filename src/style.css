@@ -9,6 +9,7 @@
   --deszcz: #2a5fc9; --moze: #46678c; --czeka: #4b5f57; --fokus: #7ab8ff; --celownik: #ff4a5f;
   --suche: #41544e; --puste: #22302d; --zero: #7f938b; --na-swierku: #cdeadf; --chmura: 200 214 216; --tlo-mapy: #121d1c;
   --szklo: rgb(15 24 23 / .86); --cien: 0 2px 10px rgb(0 0 0 / .45); --opad-tekst: #7db8ff;
+  --c-dobrze: #46b98a; --c-srednio: #d9a93c;
   --c-deszcz: #3a82dc; --c-snieg: #86b7ec; --pas-nocy: rgb(140 190 175 / .07); --zolty: #ffd25e; --pomaranczowy: #ff9a4d; --czerwony: #ff6b78;
   color-scheme: dark;
 }
@@ -18,6 +19,7 @@
   --deszcz: #2250ae; --moze: #44617f; --czeka: #4b5f57; --fokus: #1a73d9; --celownik: #c8102e;
   --suche: #a9b8b0; --puste: #e3e9e6; --zero: #5d7068; --na-swierku: #cfe0d8; --chmura: 88 100 108; --tlo-mapy: #e9eeea;
   --szklo: rgb(255 255 255 / .92); --cien: 0 1px 5px rgb(20 36 31 / .25); --opad-tekst: #2250ae;
+  --c-dobrze: #1f7a5a; --c-srednio: #c08a12;
   --c-deszcz: #1f559f; --c-snieg: #5b95d6; --pas-nocy: rgb(23 73 58 / .07); --zolty: #8a6100; --pomaranczowy: #a84300; --czerwony: #b3122a;
   color-scheme: light;
 }
@@ -54,6 +56,7 @@ a { color: inherit; }
 #zapisz[aria-pressed='true'] { color: var(--zolty); }
 #zapisz[aria-pressed='true'] .ikona { fill: currentColor; }
 
+#bez-sieci { margin-top: .8rem; padding: .55rem .8rem; border-radius: 4px; background: var(--wybrane); font-size: .925rem; }
 .szukaj { position: relative; margin-top: .9rem; }
 #szukaj {
   width: 100%; height: 2.75rem; padding: 0 1rem; border: 1px solid var(--obrys); border-radius: 4px;
@@ -118,6 +121,26 @@ h1 { font: 600 2.1rem/1.05 var(--waski); text-wrap: balance; }
 .lawina-4, .lawina-5 { background: #e60000; color: #fff; }
 .lawina b { font-weight: 600; }
 .lawina-opis { display: block; font-size: .9rem; color: var(--atrament-2); }
+
+#ostrzezenia .ostrzezenia-brak, .pora-uwaga { padding: .5rem 0; font-size: .925rem; }
+.pora-uwaga { color: var(--atrament-2); }
+
+/* Kiedy wyjść: im wyższy słupek, tym lepsza godzina, więc kolor nie jest jedyną wskazówką */
+#pory { margin-top: 1.3rem; }
+#pory h2 { margin-bottom: .3rem; }
+.pora {
+  display: grid; width: calc(100% + 1rem); margin: 0 -.5rem; padding: .5rem; border: 0; border-radius: 4px; background: none; text-align: left; transition: background .15s;
+}
+.pora:hover { background: var(--najazd); }
+.pora b { font-weight: 600; }
+.pora-reszta, .pora-zero { font-size: .9rem; color: var(--atrament-2); }
+.pora-pasek { display: flex; align-items: flex-end; gap: 2px; height: 1.5rem; margin: .35rem 0 1.15rem; }
+.pora-pasek i { position: relative; flex: 1; border-radius: 2px; font-style: normal; }
+.pora-pasek .ocena-0 { height: 22%; background: var(--suche); }
+.pora-pasek .ocena-1 { height: 55%; background: var(--c-srednio); }
+.pora-pasek .ocena-2 { height: 100%; background: var(--c-dobrze); }
+.pora-pasek span { position: absolute; top: calc(100% + 1px); left: 0; font-size: .75rem; line-height: 1.2; color: var(--atrament-2); font-variant-numeric: tabular-nums; }
+.pora-zero { margin-top: -.1rem; }
 
 /* Najbliższe dni */
 #dni { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 1rem -.5rem 0; }
@@ -313,6 +336,7 @@ tr > :first-child {
   .znak { display: none; }
   .szukaj { grid-column: 1; order: 1; margin: 0; }
   #motyw { order: 2; align-self: center; }
+  #bez-sieci { order: 3; }
   #stan-radaru { order: 5; grid-column: 1 / -1; margin: 1.2rem 0 0; text-align: left; }
   .miejsce { margin-top: .7rem; }
   #czas { padding: .6rem 1rem .7rem; }

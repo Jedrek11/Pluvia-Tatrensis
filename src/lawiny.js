@@ -9,6 +9,10 @@ const zima = (ms) => { const m = new Date(ms).getUTCMonth(); return m >= 10 || m
 
 const doKiedy = (ms, teraz) => (dataDnia(ms) === dataDnia(teraz) || ms - teraz < 8 * 60 * MIN ? `do ${godzina(ms)}` : dataDnia(ms) === dataDnia(teraz + DOBA) ? `do jutra, ${godzina(ms)}` : `do ${dataDnia(ms)}`);
 
+/** Najwyższy obowiązujący stopień po obu stronach Tatr albo 0. */
+export const najwyzszyStopien = (dane, cel, teraz) => (!wTatrach(cel) ? 0
+  : Math.max(0, ...[dane?.pl, dane?.sk].filter((x) => x && x.do > teraz && !(x.od > teraz)).map((x) => x.stopien)));
+
 export function pokazLawiny(kontener, dane, cel, teraz) {
   const wazny = (x) => (x && x.do > teraz && !(x.od > teraz) ? x : null);
   const pl = wazny(dane?.pl), sk = wazny(dane?.sk);

@@ -134,3 +134,9 @@ test('opad z modeli tylko przy zgodzie większości', () => {
   assert.equal(opadZModeli([mokry, mokry, mokry, mokry, suchy, suchy], teraz), 0.3);
   assert.equal(opadZModeli([mokry, mokry, mokry, suchy, suchy, suchy], teraz), 0);
 });
+
+test('stary pomiar ze stacji nie udaje bieżącego', () => {
+  const cel = { lat: 49.2992, lon: 19.9496 }, s = { nazwa: 'ZAKOPANE', lat: 49.2939, lon: 19.9603, opad: 0, pada: false, minuty: 10, opadMs: teraz, temp: 2, tempMs: teraz, porywy: 16, porywyMs: teraz };
+  assert.equal(najblizszeStacje(cel, [s], teraz + 60 * MIN).opad.nazwa, 'ZAKOPANE');
+  assert.deepEqual(najblizszeStacje(cel, [s], teraz + 180 * MIN), { opad: null, temp: null, wiatr: null });
+});

@@ -24,8 +24,9 @@ const suma = () => [
   el('div.legenda-deszcz', {}, znak(KROPLE), PROGI_SUMY.map((mm) => el('span', { style: `--barwa:${kolorSumy(mm)}` }, mm)), el('b', {}, 'mm')),
   el('div.legenda-snieg', {}, znak(PLATEK), PROGI_SUMY.map((mm) => el('span', {}, liczba(mm * CM_NA_MM, mm < 10 ? 1 : 0))), el('b', {}, 'cm')),
 ];
-const pole = ({ progi, kolor, jedn, nazwa }) => [
+const pole = ({ progi, kolor, jedn, nazwa }, { stacje }) => [
   el('div.legenda-deszcz', { 'aria-label': nazwa }, progi.map((v) => el('span', { style: `--barwa:${kolor(v)}` }, String(v).replace('-', '−'))), el('b', {}, jedn)),
+  stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja', { style: `background:${kolor(progi[1])}` }), 'pomiar na stacji'),
 ];
 
 export function stworzLegende(kontener) {
@@ -34,6 +35,6 @@ export function stworzLegende(kontener) {
     const klucz = JSON.stringify([warstwa, dodatki, motyw]);
     if (klucz === pokazana) return;
     pokazana = klucz;
-    kontener.replaceChildren(...(warstwa === 'opad' ? opad(dodatki) : warstwa === 'suma' ? suma() : pole(WARSTWY[warstwa])).filter(Boolean));
+    kontener.replaceChildren(...(warstwa === 'opad' ? opad(dodatki) : warstwa === 'suma' ? suma() : pole(WARSTWY[warstwa], dodatki)).filter(Boolean));
   };
 }

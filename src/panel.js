@@ -69,6 +69,7 @@ export function pokazGodziny(kontener, zrodlo, teraz) {
       el('tbody', {},
         wiersz('Niebo', (x) => ikona(niebo(x)), 'niebo'),
         wiersz('Temp.', (x) => stopnie(x.temp), 'temp'),
+        g.some((x) => x.odczuwalna != null) && wiersz('Odczuwalna', (x) => (x.odczuwalna == null ? '' : stopnie(x.odczuwalna)), 'odczuwalna'),
         (jestDeszcz || !jestSnieg) && wiersz('Deszcz, mm', (x) => ile(x.deszcz, x.deszcz), 'opad'),
         jestSnieg && wiersz('Śnieg, cm', (x) => ile(x.snieg, x.snieg / CM_NA_MM), 'opad'),
         g.some((x) => x.porywy != null) && wiersz('Porywy, km/h', (x) => (x.porywy == null ? '' : String(Math.round(x.porywy))), 'wiatr'))));

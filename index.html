@@ -7,6 +7,7 @@
   <meta name="description" content="Mapa pogody dla Tatr, Polski i Słowacji: gdzie pada teraz, co będzie za godzinę i przez trzy dni. Deszcz, śnieg, wiatr, temperatura i prognoza z kilku źródeł.">
   <meta name="theme-color" content="#0c1514">
   <link rel="icon" href="/ikona.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <script>try { document.documentElement.dataset.motyw = localStorage.getItem('pluvia-motyw') === 'dzien' ? 'dzien' : 'noc'; } catch {}</script>
 </head>
@@ -33,6 +34,8 @@
         <button type="button" id="motyw" class="okragly"></button>
       </header>
 
+      <p id="bez-sieci" role="status" hidden></p>
+
       <div class="szukaj">
         <input type="search" id="szukaj" placeholder="Szukaj miasta, wsi albo szczytu" aria-label="Szukaj miejsca" role="combobox" aria-expanded="false" aria-controls="wyniki" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">
         <ul id="wyniki" role="listbox" aria-label="Znalezione miejsca" hidden></ul>
@@ -51,6 +54,7 @@
         <div id="dni" role="group" aria-label="Najbliższe dni"></div>
         <div id="ostrzezenia" hidden></div>
         <div id="lawiny" hidden></div>
+        <div id="pory" role="group" aria-label="Kiedy wyjść" hidden></div>
         <p class="wskazowka">Kliknij mapę, żeby wycelować w inne miejsce, albo wybierz:</p>
         <div id="miejsca"></div>
       </section>

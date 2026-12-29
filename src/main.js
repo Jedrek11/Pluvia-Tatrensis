@@ -4,6 +4,7 @@ import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import './style.css';
 import { motyw, ustawMotyw } from './motyw.js'; // przed resztą, bo wybiera skale barw
+import { wlaczPraceBezSieci, pokazBrakSieci, zapisano } from './siec.js';
 import Pracownik from './radar/pracownik.js?worker';
 import { stworzMape } from './mapa.js';
 import { stworzOs } from './os-czasu.js';
@@ -12,18 +13,19 @@ import { stworzModel } from './model/model.js';
 import { odkodujWysokosci, SPADEK } from './model/pola.js';
 import { WARSTWY, rodzajZPola, rodzajZTemperatury, slupekOpadu, slupekSumy } from './warstwy.js';
 import { prognozy } from './zrodla.js';
-import { werdykt, najblizszeStacje, rodzajWCzasie, opadZModeli, glosyModeli } from './werdykt.js';
+import { werdykt, nazwaStacji, najblizszeStacje, rodzajWCzasie, opadZModeli, glosyModeli } from './werdykt.js';
 import { pokazWerdykt, pokazZrodla, pokazGodziny } from './panel.js';
 import { podsumuj, pokazDni } from './dni.js';
 import { przygotujGory, opadWGorach, wGorach } from './gory.js';
 import { stworzPorownanie } from './porownanie.js';
-import { okolica, wybierz as wybierzOstrzezenia, pokazOstrzezenia } from './ostrzezenia.js';
-import { pokazLawiny } from './lawiny.js';
+import { okolica, wybierz as wybierzOstrzezenia, pokazOstrzezenia, pewnosc } from './ostrzezenia.js';
+import { pokazLawiny, najwyzszyStopien } from './lawiny.js';
+import { pory, pokazPory } from './pora.js';
 import { stworzSzukanie } from './szukaj.js';
 import { slonce } from './slonce.js';
 import { ikona } from './ikony.js';
-import { doPiksela, wSiatce, SZER, PROG, BRAK, dekoduj } from './radar/siatka.js';
-import { kolorMm, KOLOR_MODELU } from './radar/kolory.js';
+import { doPiksela, wSiatce, SZER, PROG, BRAK, NAJDALEJ, dekoduj } from './radar/siatka.js';
+import { kolorMm, kolorTemp, kolorWiatru, KOLOR_MODELU } from './radar/kolory.js';
 import { wPunkcie } from './radar/nowcast.js';
 import { zWody } from './opad.js';
 import { el, liczba, godzina, dataDnia, stopnie, odlegloscKm, MIN } from './pomoc.js';
@@ -68,12 +70,13 @@ const stan = {
   zrodla: [],
   wybrane: localStorage.getItem('pluvia-zrodlo') ?? ALADIN,
   stacje: [],
-  ostrzezenia: [],
+  ostrzezenia: undefined, // { lista, braki, ms }; null, gdy nie udało się pobrać
   lawiny: null,
-  okolica: null,
+  okolica: undefined, // powiat celu; null, gdy nie udało się go ustalić
   moje: zeSchowka('pluvia-moje', []),
   wysokosci: null, // teren, bajt = 12 m
   gotowe: new Set(), // godziny modelu pobrane w tle
+  zapis: null, // kiedy zapisano prognozę, jeśli to kopia z pamięci telefonu
   mapaModelu: true, // false, gdy pól modelu nie da się pobrać
 };
 
@@ -103,6 +106,20 @@ const odczytRadaru = (klatka, rodzaj, gory) => (i) => {
   return klatka[i] === BRAK ? 'poza zasięgiem radaru' : 'sucho';
 };
 
+/** Chwila na tyle bliska teraźniejszości, że można ją porównać z pomiarami. */
+const teraz = (ms) => (stan.tryb === 'dni' ? ms === pelnaGodzina() : Math.abs(ms - stan.teraz) <= 20 * MIN);
+/** Pomiary na mapie mają te same barwy co model, więc od razu widać, gdzie model się myli. */
+function pomiary(warstwa) {
+  const swieze = (kiedy, min) => kiedy && stan.teraz - kiedy < min * MIN;
+  const punkt = (s, kolor, wartosc, kiedy) => ({ lat: s.lat, lon: s.lon, kolor, t: `${nazwaStacji(s.nazwa)}: ${wartosc}, pomiar ${godzina(kiedy)}` });
+  if (warstwa === 'opad' && stan.tryb === 'godzina') {
+    return stan.stacje.filter((s) => s.pada && swieze(s.opadMs, 35)).map((s) => punkt(s, kolorMm(Math.max(0.1, (s.opad * 60) / (s.minuty || 10))), s.opad >= 0.05 ? `${liczba(s.opad)} mm w ${s.minuty} min` : 'śladowy opad', s.opadMs));
+  }
+  if (warstwa === 'wiatr') return stan.stacje.filter((s) => s.porywy != null && swieze(s.porywyMs, 60)).map((s) => punkt(s, kolorWiatru(s.porywy), `porywy ${s.porywy} km/h`, s.porywyMs));
+  if (warstwa === 'temp') return stan.stacje.filter((s) => s.temp != null && swieze(s.tempMs, 75)).map((s) => punkt(s, kolorTemp(s.temp), `${liczba(s.temp)}°C`.replace('-', '−'), s.tempMs));
+  return [];
+}
+
 /** Rysuje wybraną warstwę dla chwili z osi czasu. Obietnica kończy się, gdy klatka jest na mapie. */
 async function pokazMape() {
   const ms = os.wybrany(), nr = ++zadanie, { warstwa, tryb } = stan;
@@ -112,13 +129,13 @@ async function pokazMape() {
     const wGorach = opadWGorach(ms, stan.zrodla.length ? { lon: stan.cel.lon, lat: stan.cel.lat, ...glosyModeli(stan.zrodla, ms) } : null);
     mapa.odczyt(klatka && odczytRadaru(klatka, rodzaj, wGorach));
     const modele = mapa.pokazOpad(klatka, rodzaj, wGorach);
-    const mokre = Math.abs(ms - stan.teraz) > 20 * MIN ? [] : stan.stacje.filter((s) => s.pada && stan.teraz - s.opadMs < 35 * MIN);
-    mapa.stacje(mokre.map((s) => ({ lat: s.lat, lon: s.lon, kolor: kolorMm(Math.max(0.1, (s.opad * 60) / (s.minuty || 10))) })));
+    const mokre = teraz(ms) ? pomiary('opad') : [];
+    mapa.stacje(mokre);
     legenda('opad', { snieg: Boolean(temp && mrozno(temp)), modele, stacje: mokre.length > 0 }, motyw());
     podpiszWartosci(ms, nr);
     return;
   }
-  mapa.stacje([]);
+  mapa.stacje(teraz(ms) ? pomiary(warstwa) : []);
   if (!model.ma(warstwa, ms)) { mapa.odczyt(null); mapa.pokazOpad(null, null, null); mapa.etykiety(null); return; }
   let pole = model.podReka(warstwa, ms);
   if (!pole) {
@@ -138,7 +155,7 @@ async function pokazMape() {
     legenda('opad', { snieg: !temp || mrozno(temp) }, motyw());
   } else {
     mapa.pokazPole(warstwa, w.pole(pole), w.od, warstwa === 'wiatr' ? pole : null);
-    legenda(warstwa, {}, motyw());
+    legenda(warstwa, { stacje: teraz(ms) && pomiary(warstwa).length > 0 }, motyw());
   }
   os.odswiezOpis();
   podpiszCel();
@@ -192,6 +209,7 @@ function zaplanuj() {
 function wCelu(klatka) {
   if (!klatka || !wSiatce(stan.cel.lon, stan.cel.lat)) return null;
   const naprzod = klatka.prognoza ? klatka.naprzod : 0;
+  if (naprzod > NAJDALEJ) return null;
   const p = wPunkcie(klatka.mapa, ...doPiksela(stan.cel.lon, stan.cel.lat), naprzod);
   return p && { bajt: p.bajt, szansa: p.szansa * (1 - 0.2 * Math.min(1, naprzod / 60)) };
 }
@@ -223,7 +241,7 @@ function rysuj() {
   if (os.ustaw(uklad)) os.wybierz(stan.tryb === 'godzina' ? SRODEK : Math.max(0, uklad.ms.indexOf(ogladane)));
   const w = werdykt({
     sloty: klatki, srodek: SRODEK, teraz: stan.teraz, zrodlo: wybraneZrodlo(), radarDziala: stan.radarDziala,
-    stacje: najblizszeStacje(stan.cel, stan.stacje), zrodla: stan.zrodla,
+    stacje: najblizszeStacje(stan.cel, stan.stacje, stan.teraz), zrodla: stan.zrodla,
   });
   pokazWerdykt($('werdykt'), w);
   naRadarze = w.krotko;
@@ -269,7 +287,7 @@ function osRadaru(klatki) {
     const s = klatki[i], min = (i - SRODEK) * 5;
     const wzgledem = min === 0 ? 'teraz' : min < 0 ? `${min === -60 ? '1 h' : `${-min} min`} temu` : `za ${min === 60 ? '1 h' : `${min} min`}`;
     if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, model ALADIN, ${tekstZMapy(ms[i])}` };
-    const pada = !s ? 'wczytuję mapę' : !s.punkt ? 'poza zasięgiem radaru'
+    const pada = !s ? (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN) ? 'brak świeżego radaru' : 'wczytuję mapę') : !s.punkt ? 'poza zasięgiem radaru'
       : s.punkt.bajt >= PROG ? `w celu ${s.co === 'deszcz' ? '' : `${s.co} `}${zWody(dekoduj(s.punkt.bajt), s.co, '/h')}`
       : s.model ? `radar nic nie widzi, modele dają ${s.co} ${zWody(s.model, s.co, '/h')}`
       : s.gory ? 'radar nic nie widzi' : 'w celu sucho'; // w górach pusty radar to jeszcze nie sucho
@@ -342,7 +360,7 @@ let anuluj = new AbortController();
 async function ustawCel(c, najedz = false) {
   const znane = c.nazwa ? c : [...MIEJSCA, ...stan.moje].find((m) => odlegloscKm(m, c) < 0.4);
   stan.cel = znane ? { ...znane, lat: c.lat, lon: c.lon } : { ...c };
-  stan.okolica = null;
+  stan.okolica = undefined;
   mapa.ustawCel(stan.cel, najedz);
   opiszCel();
   rysuj();
@@ -358,15 +376,14 @@ async function ustawCel(c, najedz = false) {
 
 /** Nominatim prosi o najwyżej jedno pytanie na sekundę, więc nazwa miejsca i powiat idą po kolei. */
 async function opiszOkolice(cel, signal) {
-  try {
-    if (!cel.nazwa) {
-      await nazwij(cel, signal);
-      await new Promise((r) => setTimeout(r, 1100));
-    }
-    if (signal.aborted) return;
-    const o = await okolica(cel, signal);
-    if (stan.cel === cel) { stan.okolica = o; rysujOstrzezenia(); }
-  } catch { /* bez nazwy i powiatu też działa */ }
+  if (!cel.nazwa) {
+    try { await nazwij(cel, signal); } catch { /* zostaje „Wybrane miejsce” */ }
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+  if (signal.aborted) return;
+  let o = null;
+  try { o = await okolica(cel, signal); } catch (e) { if (!signal.aborted) console.error(e); }
+  if (stan.cel === cel && !signal.aborted) { stan.okolica = o; rysujOstrzezenia(); }
 }
 
 function opiszCel() {
@@ -396,8 +413,10 @@ async function wczytajPrognozy(signal) {
   const cel = stan.cel;
   document.body.classList.add('wczytuje');
   try {
-    const { zrodla, wysokosc } = await prognozy(cel, signal);
+    const { zrodla, wysokosc, zapis } = await prognozy(cel, signal);
     stan.zrodla = zrodla;
+    stan.zapis = zapis;
+    pokazBrakSieci($('bez-sieci'), zapis, Date.now());
     cel.wysokosc = wysokosc;
     $('blad-prognozy').hidden = true;
     opiszCel();
@@ -421,6 +440,7 @@ function rysujPrognoze() {
     rysuj();
   });
   rysujSzczegoly();
+  rysujPory();
   $('otworz-porownanie').disabled = false;
   porownanie.odswiez(...doPorownania());
 }
@@ -435,15 +455,23 @@ function rysujSzczegoly() {
   });
 }
 
-const rysujOstrzezenia = () => pokazOstrzezenia($('ostrzezenia'), wybierzOstrzezenia(stan.ostrzezenia, stan.okolica, stan.teraz), stan.teraz);
-const rysujLawiny = () => pokazLawiny($('lawiny'), stan.lawiny, stan.cel, stan.teraz);
+const alarmy = () => wybierzOstrzezenia(stan.ostrzezenia?.lista ?? [], stan.okolica, stan.teraz);
+const rysujOstrzezenia = () => { pokazOstrzezenia($('ostrzezenia'), alarmy(), stan.teraz, stan.ostrzezenia, pewnosc(stan.ostrzezenia, stan.okolica)); rysujPory(); };
+function rysujPory() {
+  pokazPory($('pory'), pory(stan.zrodla, stan.cel, alarmy(), stan.teraz), stan.teraz, { lawinowy: najwyzszyStopien(stan.lawiny, stan.cel, stan.teraz), ostrzezenia: pewnosc(stan.ostrzezenia, stan.okolica) }, (ms) => {
+    if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); }
+  });
+}
+const rysujLawiny = () => { pokazLawiny($('lawiny'), stan.lawiny, stan.cel, stan.teraz); rysujPory(); };
 async function wczytajDodatki() {
   // Stacje, ostrzeżenia i lawiny są dodatkiem: bez nich reszta działa.
-  const wez = async (adres) => { const o = await fetch(adres); if (!o.ok) throw new Error(`${adres} ${o.status}`); return o.json(); };
+  const wez = async (adres) => { const o = await fetch(adres, { signal: AbortSignal.timeout(25_000) }); if (!o.ok) throw new Error(`${adres} ${o.status}`); return { dane: await o.json(), ms: zapisano(o) ?? Date.now() }; };
   const [stacje, ostrzezenia, lawiny] = await Promise.allSettled([wez('/api/stacje'), wez('/api/ostrzezenia'), wez('/api/lawiny')]);
-  if (lawiny.status === 'fulfilled') { stan.lawiny = lawiny.value; rysujLawiny(); }
-  if (stacje.status === 'fulfilled') { stan.stacje = stacje.value; rysuj(); if (stan.warstwa === 'opad') pokazMape(); }
-  if (ostrzezenia.status === 'fulfilled') { stan.ostrzezenia = ostrzezenia.value.lista; rysujOstrzezenia(); }
+  if (lawiny.status === 'fulfilled') { stan.lawiny = lawiny.value.dane; rysujLawiny(); }
+  if (stacje.status === 'fulfilled') { stan.stacje = stacje.value.dane; rysuj(); pokazMape(); }
+  if (ostrzezenia.status === 'fulfilled') stan.ostrzezenia = { ...ostrzezenia.value.dane, ms: ostrzezenia.value.ms };
+  else stan.ostrzezenia ??= null; // starsze zostają, a brak jakichkolwiek trzeba powiedzieć wprost
+  rysujOstrzezenia();
 }
 
 /** Bez pól modelu zostaje sam radar: bez płatków, liczb pod nazwami i mapy na trzy dni. */
@@ -544,6 +572,10 @@ function odswiez() {
     if (nowy % (30 * MIN) === 0) { wczytajPrognozy(anuluj.signal); wczytajModel(); } else rysujPrognoze();
   }
   pracownik.postMessage({ teraz: stan.teraz });
+  pokazBrakSieci($('bez-sieci'), stan.zapis, Date.now());
+  // Póki dane są z pamięci albo czegoś nie wiemy, co minutę sprawdzamy, czy wrócił zasięg.
+  if (stan.zapis && navigator.onLine) { wczytajPrognozy(anuluj.signal); wczytajDodatki(); }
+  if (stan.okolica === null) opiszOkolice(stan.cel, anuluj.signal);
 }
 
 podpiszMotyw();
@@ -556,3 +588,6 @@ wczytajModel();
 odswiez();
 setInterval(() => { if (!document.hidden) odswiez(); }, MIN);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) odswiez(); });
+// Po powrocie zasięgu od razu bierzemy świeże dane.
+addEventListener('online', () => { wczytajPrognozy(anuluj.signal); wczytajDodatki(); wczytajModel(); odswiez(); });
+wlaczPraceBezSieci();

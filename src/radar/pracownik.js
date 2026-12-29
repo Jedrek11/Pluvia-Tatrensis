@@ -1,6 +1,7 @@
 // Wątek w tle: pobiera mapy radarowe, liczy prognozę ruchu i oddaje gotowe klatki.
 import { wczytajMape, naZnacznik } from './odczyt.js';
 import { poleRuchu, przesuwaj } from './nowcast.js';
+import { NAJDALEJ } from './siatka.js';
 
 const MIN = 60_000;
 const KROK = 5 * MIN;
@@ -44,7 +45,7 @@ onmessage = async ({ data: { teraz } }) => {
     if (policzonoDla !== T + koniec) {
       const mapy = await trojka(T);
       if (mapy) {
-        const klatki = przesuwaj(najnowsza, poleRuchu(mapy), 5, Math.max(1, (koniec - T) / KROK));
+        const klatki = przesuwaj(najnowsza, poleRuchu(mapy), 5, Math.min(NAJDALEJ / 5, Math.max(1, (koniec - T) / KROK)));
         klatki.forEach((mapa, i) =>
           postMessage({ typ: 'klatka', ms: T + (i + 1) * KROK, mapa, prognoza: true, naprzod: (i + 1) * 5 }, [mapa.buffer]));
         policzonoDla = T + koniec;

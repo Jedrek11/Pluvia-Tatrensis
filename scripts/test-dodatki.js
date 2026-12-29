@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { uprosc } from '../worker/ostrzezenia.js';
-import { pasuje, wybierz } from '../src/ostrzezenia.js';
+import { pasuje, wybierz, pewnosc } from '../src/ostrzezenia.js';
 import { slonce } from '../src/slonce.js';
 import { zTopr, zHzs, zPolskiego } from '../worker/lawiny.js';
 
@@ -79,4 +79,16 @@ test('ze słowackiego biuletynu liczą się tylko Tatry i najwyższy stopień', 
   const w = zHzs({ bulletins: [b(['SK-01', 'SK-04'], ['low'], ['moderate', 'treeline']), b(['SK-03'], ['low'], ['considerable', '1600']), b(['SK-06'], ['high', '1200'])] });
   assert.deepEqual([w.stopien, w.powyzej], [3, 1600]);
   assert.equal(zHzs({ bulletins: [b(['SK-01'], ['no_rating'])] }), null);
+});
+
+test('nieudane sprawdzenie ostrzeżeń to nie to samo co brak ostrzeżeń', () => {
+  const dane = { lista: [], braki: [], ms: 0 }, zakopane = { kraj: 'PL', nazwa: 'tatrzański', tatry: true }, krakow = { kraj: 'PL', nazwa: 'Kraków', tatry: false };
+  assert.equal(pewnosc(dane, zakopane), 'znane');
+  assert.equal(pewnosc(undefined, zakopane), 'czeka');
+  assert.equal(pewnosc(dane, undefined), 'czeka');
+  assert.equal(pewnosc(null, zakopane), 'nieznane');
+  assert.equal(pewnosc(dane, null), 'nieznane');
+  // W Tatrach liczą się oba kraje, a w Krakowie słowacki kanał nie ma znaczenia.
+  assert.equal(pewnosc({ ...dane, braki: ['SK'] }, zakopane), 'nieznane');
+  assert.equal(pewnosc({ ...dane, braki: ['SK'] }, krakow), 'znane');
 });

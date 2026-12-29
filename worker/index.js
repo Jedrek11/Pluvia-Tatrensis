@@ -70,7 +70,7 @@ const najnowszy = (ctx) =>
   });
 
 const stacje = (ctx) =>
-  zPamieci('stacje', ctx, async () => {
+  zPamieci('stacje2', ctx, async () => {
     const [pl, sk] = await Promise.allSettled([stacjePolskie(), stacjeSlowackie()]);
     for (const w of [pl, sk]) if (w.status === 'rejected') console.error('stacje', w.reason);
     const lista = [...(pl.value ?? []), ...(sk.value ?? [])];
@@ -91,11 +91,14 @@ async function stacjePolskie() {
   for (const s of await o.json()) {
     const opad = s.opad_10min !== null && swieze(s.opad_10min_data);
     const temp = s.temperatura_powietrza != null && swieze(s.temperatura_powietrza_data);
-    if (!opad && !temp) continue;
+    // Najsilniejszy wiatr z ostatniego pomiaru, w km/h jak wszędzie na stronie.
+    const wiatr = s.wiatr_predkosc_maksymalna != null && swieze(s.wiatr_predkosc_maksymalna_data);
+    if (!opad && !temp && !wiatr) continue;
     lista.push({
       nazwa: s.nazwa_stacji, lat: +s.lat, lon: +s.lon,
       opad: opad ? +s.opad_10min : null, pada: opad && +s.opad_10min > 0, minuty: 10, opadMs: opad ? czas(s.opad_10min_data) : null,
       temp: temp ? +s.temperatura_powietrza : null, tempMs: temp ? czas(s.temperatura_powietrza_data) : null,
+      porywy: wiatr ? Math.round(s.wiatr_predkosc_maksymalna * 3.6) : null, porywyMs: wiatr ? czas(s.wiatr_predkosc_maksymalna_data) : null,
     });
   }
   return lista;
@@ -118,7 +121,7 @@ async function stacjeSlowackie() {
     const ms = Date.parse(`${w.minuta}Z`);
     if (!opis || Date.now() - ms > 90 * MIN) continue;
     const s = stacje.get(w.ind_kli) ?? {
-      nazwa: opis[0], lat: opis[1], lon: opis[2], opad: null, sekundy: 0, minuty: 0, opadMs: null, temp: null, tempMs: null,
+      nazwa: opis[0], lat: opis[1], lon: opis[2], opad: null, sekundy: 0, minuty: 0, opadMs: null, temp: null, tempMs: null, porywy: null, porywyMs: null,
     };
     if (w.zra_trv != null) {
       s.opad = (s.opad ?? 0) + (w.zra_uhrn ?? 0);
@@ -127,6 +130,7 @@ async function stacjeSlowackie() {
       s.opadMs = Math.max(s.opadMs ?? 0, ms);
     }
     if (w.t != null && ms >= (s.tempMs ?? 0)) { s.temp = w.t; s.tempMs = ms; }
+    if (w.vie_max_rych != null) { s.porywy = Math.max(s.porywy ?? 0, Math.round(w.vie_max_rych * 3.6)); s.porywyMs = Math.max(s.porywyMs ?? 0, ms); }
     stacje.set(w.ind_kli, s);
   }
   return [...stacje.values()].map(({ sekundy, ...s }) => ({ ...s, pada: s.opad > 0 || (s.minuty > 0 && sekundy >= 20 * s.minuty) }));

@@ -1,5 +1,6 @@
 // Prognozy godzinowe dla punktu, wszystkie sprowadzone do tej samej postaci.
 import { MIN } from './pomoc.js';
+import { zapisano } from './siec.js';
 import { podziel, CM_NA_MM } from './opad.js';
 
 export const ZRODLA = [
@@ -13,7 +14,7 @@ export const ZRODLA = [
 // Bez wersji „seamless”: po swoich ok. 3 dniach dokleja ona ECMWF pod nazwą ALADIN, więc porównanie by kłamało.
 const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'Szwajcaria, mieszanka modeli' };
 
-const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m', 'cloud_cover'];
+const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m', 'cloud_cover', 'apparent_temperature', 'visibility', 'freezing_level_height'];
 
 async function openMeteo({ lat, lon }, sygnal) {
   const q = new URLSearchParams({
@@ -32,11 +33,12 @@ async function openMeteo({ lat, lon }, sygnal) {
       return {
         ms: t * 1000, temp, opad, ...podziel(opad, p('snowfall')[i + 1], temp, kod),
         kod, porywy: p('wind_gusts_10m')[i], chmury: p('cloud_cover')[i], dzien: p('is_day')[i] !== 0,
+        odczuwalna: p('apparent_temperature')[i], widzialnosc: p('visibility')[i], izoterma: p('freezing_level_height')[i],
       };
     }).filter((g) => g.temp != null && g.opad != null);
     return { ...z, godziny };
   }).filter((z) => z.godziny.length > 3);
-  return { zrodla, wysokosc: elevation };
+  return { zrodla, wysokosc: elevation, zapis: zapisano(o) };
 }
 
 // Kody obrazków meteoblue (1–35) na międzynarodowe kody pogody WMO.
@@ -65,5 +67,5 @@ export async function prognozy(cel, sygnal) {
   const zrodla = om.status === 'fulfilled' ? om.value.zrodla : [];
   if (mb.status === 'fulfilled' && mb.value) zrodla.splice(1, 0, mb.value);
   if (!zrodla.length) throw new Error('Brak prognoz');
-  return { zrodla, wysokosc: om.status === 'fulfilled' ? om.value.wysokosc : null };
+  return { zrodla, wysokosc: om.value?.wysokosc ?? null, zapis: om.value?.zapis ?? null };
 }

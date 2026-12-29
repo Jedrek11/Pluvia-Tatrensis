@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
-    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js",
+    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js",
     "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js",
     "sprawdz-mapy": "node scripts/sprawdz-mapy.js"
   },

@@ -140,3 +140,6 @@ export function przerzutujSlowacje(pole, where, gain, offset) {
   }
   return wynik;
 }
+
+/** Tyle minut po ostatnim pomiarze ufamy przesuwaniu opadów z radaru. Dalej lepsze są modele. */
+export const NAJDALEJ = 90;
