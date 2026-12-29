@@ -1,2 +1,5 @@
-# Skopiuj ten plik jako .dev.vars i wklej swój klucz, a meteoblue pojawi się na liście źródeł.
+# Skopiuj ten plik jako .dev.vars. Działa tylko na Twoim komputerze, na serwer nie trafia.
+# U siebie i w domowym wifi wchodzimy bez tajnego linku:
+BEZ_KLUCZA=tak
+# Wklej swój klucz, a meteoblue pojawi się na liście źródeł.
 METEOBLUE_KEY=

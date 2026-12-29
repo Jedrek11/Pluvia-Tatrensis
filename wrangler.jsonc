@@ -1,9 +1,17 @@
 {
-  "name": "pluvia-tatrensis",
+  "name": "pluvia",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Adresy zapytań zawierają tajny link, więc ich nie zapisujemy.
+  "observability": { "enabled": false },
   "assets": {
+    "binding": "PLIKI",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  }
+    // Każde wejście, także po same pliki strony, przechodzi przez worker/brama.js.
+    "run_worker_first": true
+  },
+  "durable_objects": { "bindings": [{ "name": "ZAPLECZE", "class_name": "Zaplecze" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Zaplecze"] }]
 }

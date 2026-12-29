@@ -31,7 +31,7 @@ async function najpierwSiec(e, nazwa, klucz = e.request) {
   if (!kopia) return siec;
   siec.catch(() => {});
   const wynik = await Promise.race([siec.catch(() => null), new Promise((r) => setTimeout(r, CIERPLIWOSC, null))]);
-  return wynik?.ok ? wynik : kopia;
+  return wynik?.ok || wynik?.status === 403 ? wynik : kopia; // 403: ktoś zmienił tajny link i stary już nie wpuszcza
 }
 /** Dla rzeczy, które się nie zmieniają: pliki z odciskiem w nazwie, konkretne godziny modelu, kafelki mapy. */
 async function najpierwKopia(e, nazwa) {
@@ -47,9 +47,12 @@ self.addEventListener('fetch', (e) => {
   if (z.method !== 'GET') return;
   const u = new URL(z.url);
   if (u.origin === location.origin) {
+    // Tajny link musi dojść do serwera, bo dopiero on wpuszcza; bez zasięgu wystarczy zapisana strona.
+    if (u.pathname.startsWith('/wejdz/')) return e.respondWith(fetch(z).catch(() => caches.match('/', { cacheName: STRONA, ignoreVary: true })));
     if (z.mode === 'navigate') return e.respondWith(najpierwSiec(e, STRONA, '/'));
     if (u.pathname.startsWith('/assets/')) return e.respondWith(najpierwKopia(e, STRONA));
     if (/^\/api\/(model\/\d+|radar\/(pl|sk))\//.test(u.pathname)) return e.respondWith(najpierwKopia(e, DANE));
+    if (u.pathname === '/api/link') return;
     if (u.pathname.startsWith('/api/')) return e.respondWith(najpierwSiec(e, DANE));
     if (u.pathname !== '/sw.js') return e.respondWith(najpierwSiec(e, STRONA));
   } else if (u.hostname === 'api.open-meteo.com') e.respondWith(najpierwSiec(e, DANE));

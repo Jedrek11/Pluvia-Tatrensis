@@ -9,8 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "telefon": "vite build && vite preview --host --port 4200 --strictPort",
-    "deploy": "vite build && wrangler deploy",
-    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js scripts/test-niebo.js scripts/test-gory.js",
+    "deploy": "node scripts/wgraj.js",
+    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js scripts/test-niebo.js scripts/test-gory.js scripts/test-brama.js",
     "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js",
     "sprawdz-mapy": "node scripts/sprawdz-mapy.js"
   },

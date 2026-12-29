@@ -105,7 +105,7 @@ Rysujemy je tylko w Tatrach i okolicy, od ok. 700 m n.p.m. Im większa zgoda mod
 Prognozę gór pobiera nasz serwer (`worker/gory.js`), raz na 3 godziny, i rozdaje tę samą kopię wszystkim urządzeniom.
 Jedno pobranie to 300 punktów, a darmowy limit Open-Meteo to ok. 10 000 dziennie na cały dom.
 Gdy limit się skończy, serwer daje starą kopię (do 12 godzin) i próbuje znowu dopiero po 15 minutach.
-Limit liczy się na adres w sieci, więc po ewentualnej publikacji trzeba sprawdzić, czy serwer nie dzieli go z obcymi stronami.
+Na serwerze Cloudflare limit liczy się osobno dla konta, a u siebie dla adresu w sieci.
 
 Wokół celu liczy się prognoza dokładnie dla niego, żeby mapa mówiła to samo co odpowiedź w panelu.
 
@@ -158,5 +158,16 @@ Dopóki kod działa jako strona, to nic nie zmienia. Gdyby rozdawać komuś sam 
 
 ## Publikacja
 
-Projekt jest gotowy pod Cloudflare Workers (`npm run deploy`, wymaga zalogowania w wranglerze).
+Strona działa na darmowym Cloudflare Workers, bez włączonego komputera.
+
+1. Załóż darmowe konto na cloudflare.com i potwierdź adres e-mail.
+2. `npx wrangler login`
+3. `npm run deploy`. Polecenie wgrywa stronę i zapisuje tajny link w pliku `tajny-link.txt` (nie trafia do repozytorium).
+
+- **Tajny link:** bez niego serwer oddaje tylko ikony (`worker/brama.js`). Link ustawia ciasteczko na 400 dni, a każde wejście liczy je od nowa. Kto dostanie link, może podać go dalej. `npm run deploy -- --nowy-link` zmienia klucz i odcina wszystkich ze starym linkiem.
+- **Guzik „Udostępnij”** wysyła adres z tajnym linkiem, bo inaczej nikt by go nie otworzył.
+- **Zaplecze** (`worker/zaplecze.js`) to Durable Object. Robi całą cięższą pracę, bo zwykły Worker ma w darmowym planie 10 ms na zapytanie, i trzyma wspólną pamięć (`worker/pamiec.js`).
+- **Własny komputer:** skopiuj `.dev.vars.example` jako `.dev.vars`, wtedy wchodzi się bez linku.
+- **Przed otwarciem strony dla wszystkich** trzeba mieć zgodę TOPR. Open-Meteo jest darmowe tylko dla stron bez reklam i opłat.
+
 Klucz meteoblue na serwerze ustawia się przez `npx wrangler secret put METEOBLUE_KEY`.

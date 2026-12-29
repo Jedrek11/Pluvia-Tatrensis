@@ -11,20 +11,21 @@ const odpowiedz = (ile = WEZLY.length) => Array.from({ length: ile }, () => ({ h
   ...Object.fromEntries(ZRODLA.map((z) => [`precipitation_${z.id}`, Array.from({ length: 15 }, (_, i) => i / 10)])),
 } }));
 
+let serwer;
 /** Serwer na niby: własny zegar, własna pamięć i licznik zapytań. */
 function scena(t, odpowiada = () => Response.json(odpowiedz())) {
   const pamiec = new Map(), stan = { zapytania: 0, odpowiada };
   mock.timers.enable({ apis: ['Date'], now: TERAZ });
-  globalThis.caches = { default: {
-    match: async (k) => { const w = pamiec.get(k); return w && Date.now() < w.doKiedy ? new Response(w.tresc) : undefined; },
-    put: async (k, o) => { pamiec.set(k, { tresc: await o.text(), doKiedy: Date.now() + 1000 * o.headers.get('cache-control').match(/\d+/)[0] }); },
-  } };
+  serwer = {
+    wez(k) { const w = pamiec.get(k); return w && Date.now() < w.doKiedy ? new Response(w.tresc) : undefined; },
+    async zapisz(k, o) { pamiec.set(k, { tresc: await o.text(), doKiedy: Date.now() + 1000 * o.headers.get('cache-control').match(/\d+/)[0] }); },
+  };
   mock.method(globalThis, 'fetch', async () => { stan.zapytania++; return stan.odpowiada(); });
   mock.method(console, 'error', () => {});
-  t.after(() => { mock.timers.reset(); mock.restoreAll(); delete globalThis.caches; });
+  t.after(() => { mock.timers.reset(); mock.restoreAll(); });
   return stan;
 }
-const pytaj = () => gory({ waitUntil() {} });
+const pytaj = () => gory(serwer);
 
 test('godzina 12:00 to opad między 12:00 a 13:00', () => {
   const d = policz(odpowiedz(), 1);

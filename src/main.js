@@ -598,11 +598,15 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
 $('udostepnij').append(ikona('udostepnij'));
+// Strona wpuszcza tylko z tajnym linkiem, więc wysyłany adres musi go mieć. Pobieramy go wcześniej, bo okno wysyłania nie może czekać.
+let tajnyLink = null;
+fetch('/api/link').then((o) => o.json()).then((d) => { tajnyLink = d.link; }).catch(() => { /* bez zasięgu wyślemy zwykły adres */ });
 $('udostepnij').onclick = async () => {
+  const adres = tajnyLink ? location.origin + tajnyLink + location.hash : location.href;
   const guzik = $('udostepnij'), tytul = `Pluvia: ${stan.cel.nazwa ?? 'pogoda'}`;
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: tytul, url: location.href });
-    await navigator.clipboard.writeText(location.href);
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share({ title: tytul, url: adres });
+    await navigator.clipboard.writeText(adres);
   } catch { return; } // anulowane przez użytkownika albo bez dostępu do schowka
   const opis = guzik.title;
   guzik.replaceChildren(ikona('gotowe')); guzik.title = 'Link skopiowany'; guzik.setAttribute('aria-label', 'Link skopiowany');
