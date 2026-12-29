@@ -527,7 +527,7 @@ $('ponow').onclick = () => wczytajPrognozy(anuluj.signal);
 
 // Spacja odtwarza mapę, o ile nie jest akurat potrzebna gdzie indziej.
 document.addEventListener('keydown', (e) => {
-  if (e.key !== ' ' || $('porownanie').open || e.target.closest('button, input, summary, a, dialog')) return;
+  if (e.key !== ' ' || $('porownanie').open || e.target.closest?.('button, input, summary, a, dialog')) return;
   e.preventDefault();
   os.graj();
 });
