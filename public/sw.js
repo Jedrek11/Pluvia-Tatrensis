@@ -31,7 +31,7 @@ async function najpierwSiec(e, nazwa, klucz = e.request) {
   if (!kopia) return siec;
   siec.catch(() => {});
   const wynik = await Promise.race([siec.catch(() => null), new Promise((r) => setTimeout(r, CIERPLIWOSC, null))]);
-  return wynik && wynik.status < 500 ? wynik : kopia;
+  return wynik?.ok ? wynik : kopia;
 }
 /** Dla rzeczy, które się nie zmieniają: pliki z odciskiem w nazwie, konkretne godziny modelu, kafelki mapy. */
 async function najpierwKopia(e, nazwa) {

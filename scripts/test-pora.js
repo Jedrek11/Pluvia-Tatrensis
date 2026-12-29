@@ -52,3 +52,10 @@ test('wichura po zmroku psuje zdanie o pięknym dniu, ale nie ocenę dnia', () =
   assert.equal(d.stan, DOBRZE);
   assert.deepEqual(opisPory(d), { glowne: 'dobrze przez cały dzień', reszta: 'po zmroku porywy do 95 km/h' });
 });
+
+test('w środku dnia mówimy o czasie do zmroku, a nie o całym dniu', () => {
+  const poludnie = Date.UTC(2026, 11, 30, 11), z = [1, 2].map(() => ({ godziny: Array.from({ length: 60 }, (_, i) => ({ ms: poludnie + i * G, ...g() })) }));
+  const dni = pory(z, cel, [], poludnie);
+  assert.equal(opisPory(dni[0]).glowne, 'dobrze do zmroku');
+  assert.equal(opisPory(dni[1]).glowne, 'dobrze przez cały dzień');
+});

@@ -81,7 +81,7 @@ export function pory(zrodla, cel, alarmy, teraz, ile = 3) {
     const modele = mapy.map((m) => m.get(ms)).filter(Boolean);
     if (modele.length < 2) break;
     const d = dataDnia(ms);
-    if (dni.at(-1)?.d !== d) dni.push({ d, godziny: [], wieczor: [] });
+    if (dni.at(-1)?.d !== d) dni.push({ d, godziny: [], wieczor: [], odRana: ms < s.wschod + GODZ });
     dni.at(-1)[srodek > s.zachod ? 'wieczor' : 'godziny'].push({ ms, ...ocen(modele, swoje.filter((o) => o.od < ms + GODZ && o.do > ms)), izoterma: mediana(modele.map((g) => g.izoterma)) });
   }
   // Ostatni dzień mógł zostać urwany, a z dzisiejszego zostać za mało, żeby dokądś wyjść.
@@ -104,13 +104,14 @@ export function opisPory(dzien) {
   const { glowne, reszta } = opisDnia(dzien);
   return { glowne, reszta: [reszta, dzien.stan !== ZLE && poZmroku(dzien.wieczor)].filter(Boolean).join(', ') };
 }
-function opisDnia({ godziny, okno, stan }) {
+function opisDnia({ godziny, okno, stan, odRana }) {
+  const calosc = odRana ? 'przez cały dzień' : 'do zmroku';
   const zakres = okno && `${godzina(godziny[okno.od].ms)}–${godzina(godziny[okno.do - 1].ms + GODZ)}`;
   if (stan === ZLE) return { glowne: 'lepiej odpuścić', reszta: powody(godziny).join(', ') };
   const caly = okno.do - okno.od === godziny.length;
   const w = powody(godziny.slice(okno.od, okno.do)), przed = powody(godziny.slice(0, okno.od)), po = powody(godziny.slice(okno.do));
-  if (stan === SREDNIO) return { glowne: caly ? 'tak sobie przez cały dzień' : `tak sobie ${zakres}`, reszta: w.join(', ') };
-  return { glowne: caly ? 'dobrze przez cały dzień' : `najlepiej ${zakres}`, reszta: po.length ? `potem ${po.join(', ')}` : przed.length ? `wcześniej ${przed.join(', ')}` : '' };
+  if (stan === SREDNIO) return { glowne: caly ? `tak sobie ${calosc}` : `tak sobie ${zakres}`, reszta: w.join(', ') };
+  return { glowne: caly ? `dobrze ${calosc}` : `najlepiej ${zakres}`, reszta: po.length ? `potem ${po.join(', ')}` : przed.length ? `wcześniej ${przed.join(', ')}` : '' };
 }
 
 const dlugi = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long' });

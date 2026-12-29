@@ -41,6 +41,24 @@ Strona otworzy się pod adresem http://localhost:5173.
 - Gwiazdka zapisuje miejsce w „Moich”. Cel jest też w adresie strony (`#49.2992/19.9496`), więc link prowadzi prosto do niego.
 - Pola modelu czyta serwer (`worker/model.js`) i wysyła pocięte do naszej mapy, od 17 do ok. 150 kB na godzinę i warstwę.
 
+- Kółka na mapach wiatru i temperatury to pomiary ze stacji w tych samych barwach co model, więc widać, gdzie model się myli.
+
+## Kiedy wyjść
+
+`src/pora.js` ocenia każdą godzinę za dnia według wszystkich modeli i wskazuje najlepszy ciąg godzin.
+
+- Liczą się: opad, burze, porywy (od 40 km/h gorzej, od 60 km/h źle), temperatura odczuwalna i mgła. Progi są umowne, do poprawienia na początku pliku i w funkcji `ocen`.
+- Oficjalne ostrzeżenie wygrywa z modelami, bo te zaniżają wiatr na grani. Ostrzeżenia „w górach” działają od 1000 m n.p.m.
+- Gdy ostrzeżeń nie udało się sprawdzić, strona mówi to wprost. Brak danych to nie to samo co brak zagrożenia.
+- To ocena samej pogody. Lawin nie uwzględnia i nie zastępuje decyzji w terenie.
+
+## Bez zasięgu
+
+`public/sw.js` zapisuje w telefonie stronę, ostatnie prognozy, radar i obejrzane kafelki mapy. Działa tylko po zbudowaniu (`npm run build`, `npm run preview`), nie w `npm run dev`.
+
+- Dane z pamięci zawsze mają pasek z godziną zapisu. Bez sieci działają tylko miejsca, które były już otwarte.
+- Radarowi ufamy do 90 minut od ostatniego pomiaru, potem zostają same modele. Pomiary ze stacji znikają po 100 minutach.
+
 ## Śnieg i deszcz
 
 - Na mapie płatki to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu zgadujemy z temperatury (`src/warstwy.js`), a rysuje go `src/platki.js`.

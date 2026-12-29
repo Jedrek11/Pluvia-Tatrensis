@@ -96,8 +96,8 @@ const styl = (motyw) => ({
     {
       id: 'stacje', type: 'circle', source: 'stacje',
       paint: {
-        'circle-color': ['get', 'kolor'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3, 9, 6],
+        'circle-color': ['get', 'kolor'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0.7, 9, 2],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.2, 9, 6],
       },
     },
     omt('szczyty', 'symbol', 'mountain_peak', {
@@ -130,6 +130,7 @@ function rozmyjBrzeg(piksele) {
     }
   }
 }
+const PRZENIKANIE = 220; // ms, krócej niż postój na godzinie przy odtwarzaniu
 const PODPISY = ['miasta', 'miasteczka', 'wsie', 'szczyty'];
 
 const TATRY = { center: [20.0, 49.3], zoom: 8.7 };
@@ -149,6 +150,8 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     },
   });
   mapa.touchZoomRotate.disableRotation();
+  // Na telefonie prawą stronę zajmują warstwy, więc środek mapy leży trochę w lewo i tabliczka celu się mieści.
+  if (maly()) mapa.setPadding({ right: 50 });
   mapa.addControl(new AttributionControl({ compact: true }), 'bottom-right');
   // Na małym ekranie podpis źródeł zwija się po chwili do guzika „i”, bo zasłaniałby legendę.
   if (maly()) setTimeout(() => pojemnik.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 5000);
@@ -158,9 +161,10 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   mapa.addControl(gps, 'top-right');
 
   // Pogodę rysujemy na płótnie w odwzorowaniu mapy i podkładamy pod granice oraz napisy.
-  const plotno = document.createElement('canvas');
-  plotno.width = SZER; plotno.height = WYS;
-  const ctx = plotno.getContext('2d');
+  const nowePlotno = () => { const p = document.createElement('canvas'); p.width = SZER; p.height = WYS; return p; };
+  const plotno = nowePlotno(), stare = nowePlotno(), nowe = nowePlotno(); // to, co widać, oraz dwie strony przenikania
+  const ctx = plotno.getContext('2d'), ctxStare = stare.getContext('2d'), ctxNowe = nowe.getContext('2d');
+  ctxStare.globalCompositeOperation = 'copy';
   const obraz = ctx.createImageData(SZER, WYS);
   const piksele = new Uint32Array(obraz.data.buffer);
   const platki = stworzPlatki(mapa), smugi = stworzSmugi(mapa);
@@ -177,15 +181,34 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     for (const [zrodlo, cechy] of Object.entries(nakladki)) mapa.getSource(zrodlo).setData(cechy);
     podpisz();
   });
-  function odswiez() {
-    wypiszPodglad();
-    rozmyjBrzeg(piksele);
-    ctx.putImageData(obraz, 0, 0);
+  const spokojnie = matchMedia('(prefers-reduced-motion: reduce)');
+  let przenikanie = 0;
+  /** Przekazuje płótno mapie; przy przenikaniu zostaje otwarte na kolejne klatki. */
+  function wyslij() {
     if (!gotowa) return;
     const z = mapa.getSource('pogoda');
     z.play();
-    mapa.once('render', () => z.pause());
+    mapa.once('render', () => { if (!przenikanie) z.pause(); });
     mapa.triggerRepaint();
+  }
+  /** plynnie: poprzedni obraz przechodzi w nowy, więc między godzinami nic nie skacze. */
+  function odswiez(plynnie = false) {
+    wypiszPodglad();
+    rozmyjBrzeg(piksele);
+    cancelAnimationFrame(przenikanie);
+    przenikanie = 0;
+    if (!plynnie || !gotowa || spokojnie.matches || document.hidden) { ctx.putImageData(obraz, 0, 0); wyslij(); return; }
+    ctxStare.drawImage(plotno, 0, 0); // także obraz z niedokończonego przenikania
+    ctxNowe.putImageData(obraz, 0, 0);
+    const start = performance.now();
+    const krok = (t) => {
+      const u = Math.min(1, Math.max(0, (t - start) / PRZENIKANIE));
+      ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = 1 - u; ctx.drawImage(stare, 0, 0);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = u; ctx.drawImage(nowe, 0, 0);
+      przenikanie = u < 1 ? requestAnimationFrame(krok) : 0;
+      wyslij();
+    };
+    przenikanie = requestAnimationFrame(krok);
   }
   function naklad(zrodlo, features) {
     nakladki[zrodlo] = { type: 'FeatureCollection', features };
@@ -252,7 +275,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
      * klatka: bajty natężenia, rodzaj: (numer piksela) → co pada albo null, gdy nie wiadomo.
      * gory: opad z modeli (gory.js), rysowany tylko tam, gdzie radar nic nie widzi. Zwraca, czy coś dodał.
      */
-    pokazOpad(klatka, rodzaj, gory) {
+    pokazOpad(klatka, rodzaj, gory, plynnie) {
       smugi.pokaz(null);
       const barwy = TABLICE.opad;
       if (klatka) for (let i = 0; i < piksele.length; i++) piksele[i] = barwy[klatka[i]];
@@ -270,7 +293,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
         }
       }
       platki.pokaz(calosc, rodzaj);
-      odswiez();
+      odswiez(plynnie);
       return dodane;
     },
     /** Pole ciągłe: temperatura, porywy albo chmury. smugi: {u, v}, gdy ma być widać kierunek wiatru. */
@@ -279,7 +302,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
       for (let i = 0; i < piksele.length; i++) { const n = pole[i] - od; piksele[i] = barwy[n < 0 ? 0 : n > koniec ? koniec : n]; }
       platki.pokaz(null, null);
       smugi.pokaz(wiatr ?? null);
-      odswiez();
+      odswiez(true);
     },
     /** fn(numer piksela) → tekst przy myszce. */
     odczyt(fn) { odczyt = fn; wypiszPodglad(); },
@@ -300,7 +323,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     podpisz(t) { tekst.textContent = t; },
     widok(ktory) {
       // Przyciski, warstwy i legenda leżą na mapie, więc kraj ma się zmieścić między nimi.
-      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: maly() ? { top: 56, bottom: 60, left: 16, right: 48 } : { top: 56, bottom: 60, left: 16, right: 90 } });
+      if (KRAJE[ktory]) mapa.fitBounds(KRAJE[ktory], { padding: maly() ? { top: 56, bottom: 60, left: 16, right: 0 } : { top: 56, bottom: 60, left: 16, right: 90 } });
       else mapa.easeTo(TATRY);
     },
   };

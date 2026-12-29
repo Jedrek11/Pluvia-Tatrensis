@@ -183,7 +183,7 @@ h2 { font: 600 1.4rem/1.15 var(--waski); }
 #otworz-porownanie:disabled { opacity: .45; cursor: default; }
 #zrodla + h2 { margin-top: 1.6rem; }
 #blad-prognozy { margin-top: .8rem; }
-.wczytuje #zrodla, .wczytuje #godziny { opacity: .5; }
+.wczytuje :is(#dni, #zrodla, #godziny) { opacity: .5; pointer-events: none; }
 #zrodla, #godziny { transition: opacity .2s; }
 
 .skala, .kratki { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }

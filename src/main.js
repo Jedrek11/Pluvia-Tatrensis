@@ -76,6 +76,7 @@ const stan = {
   moje: zeSchowka('pluvia-moje', []),
   wysokosci: null, // teren, bajt = 12 m
   gotowe: new Set(), // godziny modelu pobrane w tle
+  pobrano: Date.now(), // z której chwili jest prognoza
   zapis: null, // kiedy zapisano prognozę, jeśli to kopia z pamięci telefonu
   mapaModelu: true, // false, gdy pól modelu nie da się pobrać
 };
@@ -150,7 +151,7 @@ async function pokazMape() {
   const w = WARSTWY[warstwa];
   mapa.odczyt((i) => w.tekst(pole, i));
   if (warstwa === 'opad') {
-    mapa.pokazOpad(pole.mapa, rodzajZPola(pole), null);
+    mapa.pokazOpad(pole.mapa, rodzajZPola(pole), null, true);
     const temp = model.podReka('temp', ms);
     legenda('opad', { snieg: !temp || mrozno(temp) }, motyw());
   } else {
@@ -240,7 +241,7 @@ function rysuj() {
   // Po pełnej godzinie oś modelu się przesuwa, a my zostajemy przy oglądanej chwili.
   if (os.ustaw(uklad)) os.wybierz(stan.tryb === 'godzina' ? SRODEK : Math.max(0, uklad.ms.indexOf(ogladane)));
   const w = werdykt({
-    sloty: klatki, srodek: SRODEK, teraz: stan.teraz, zrodlo: wybraneZrodlo(), radarDziala: stan.radarDziala,
+    sloty: klatki, bezModeli: !stan.zrodla.length, srodek: SRODEK, teraz: stan.teraz, zrodlo: wybraneZrodlo(), radarDziala: stan.radarDziala,
     stacje: najblizszeStacje(stan.cel, stan.stacje, stan.teraz), zrodla: stan.zrodla,
   });
   pokazWerdykt($('werdykt'), w);
@@ -287,7 +288,8 @@ function osRadaru(klatki) {
     const s = klatki[i], min = (i - SRODEK) * 5;
     const wzgledem = min === 0 ? 'teraz' : min < 0 ? `${min === -60 ? '1 h' : `${-min} min`} temu` : `za ${min === 60 ? '1 h' : `${min} min`}`;
     if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, model ALADIN, ${tekstZMapy(ms[i])}` };
-    const pada = !s ? (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN) ? 'brak świeżego radaru' : 'wczytuję mapę') : !s.punkt ? 'poza zasięgiem radaru'
+    if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżego radaru` };
+    const pada = !s ? 'wczytuję mapę' : !s.punkt ? 'poza zasięgiem radaru'
       : s.punkt.bajt >= PROG ? `w celu ${s.co === 'deszcz' ? '' : `${s.co} `}${zWody(dekoduj(s.punkt.bajt), s.co, '/h')}`
       : s.model ? `radar nic nie widzi, modele dają ${s.co} ${zWody(s.model, s.co, '/h')}`
       : s.gory ? 'radar nic nie widzi' : 'w celu sucho'; // w górach pusty radar to jeszcze nie sucho
@@ -359,6 +361,8 @@ const pokazSkutek = () => scrollTo(0, 0);
 let anuluj = new AbortController();
 async function ustawCel(c, najedz = false) {
   const znane = c.nazwa ? c : [...MIEJSCA, ...stan.moje].find((m) => odlegloscKm(m, c) < 0.4);
+  // Prognoza innego miejsca nie może udawać prognozy tego, nawet przez chwilę.
+  if (odlegloscKm(stan.cel, c) > 0.4) { stan.zrodla = []; stan.zapis = null; $('otworz-porownanie').disabled = true; }
   stan.cel = znane ? { ...znane, lat: c.lat, lon: c.lon } : { ...c };
   stan.okolica = undefined;
   mapa.ustawCel(stan.cel, najedz);
@@ -416,6 +420,7 @@ async function wczytajPrognozy(signal) {
     const { zrodla, wysokosc, zapis } = await prognozy(cel, signal);
     stan.zrodla = zrodla;
     stan.zapis = zapis;
+    stan.pobrano = zapis ?? Date.now();
     pokazBrakSieci($('bez-sieci'), zapis, Date.now());
     cel.wysokosc = wysokosc;
     $('blad-prognozy').hidden = true;
@@ -426,8 +431,18 @@ async function wczytajPrognozy(signal) {
     if (signal.aborted) return;
     console.error(e);
     $('blad-prognozy').hidden = false;
+    if (!stan.zrodla.length) wyczyscPrognoze();
   }
   document.body.classList.remove('wczytuje');
+}
+
+/** Bez prognozy dla tego miejsca panel ma być pusty, a nie pokazywać poprzednie. */
+function wyczyscPrognoze() {
+  for (const id of ['dni', 'godziny', 'zrodla', 'pory']) $(id).replaceChildren();
+  $('ktore-zrodlo').textContent = 'modelu';
+  $('otworz-porownanie').disabled = true;
+  pokazBrakSieci($('bez-sieci'), null);
+  rysuj();
 }
 
 function rysujPrognoze() {
@@ -459,7 +474,7 @@ const alarmy = () => wybierzOstrzezenia(stan.ostrzezenia?.lista ?? [], stan.okol
 const rysujOstrzezenia = () => { pokazOstrzezenia($('ostrzezenia'), alarmy(), stan.teraz, stan.ostrzezenia, pewnosc(stan.ostrzezenia, stan.okolica)); rysujPory(); };
 function rysujPory() {
   pokazPory($('pory'), pory(stan.zrodla, stan.cel, alarmy(), stan.teraz), stan.teraz, { lawinowy: najwyzszyStopien(stan.lawiny, stan.cel, stan.teraz), ostrzezenia: pewnosc(stan.ostrzezenia, stan.okolica) }, (ms) => {
-    if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); }
+    if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); } else porownanie.otworz(...doPorownania(), ms);
   });
 }
 const rysujLawiny = () => { pokazLawiny($('lawiny'), stan.lawiny, stan.cel, stan.teraz); rysujPory(); };
@@ -467,7 +482,9 @@ async function wczytajDodatki() {
   // Stacje, ostrzeżenia i lawiny są dodatkiem: bez nich reszta działa.
   const wez = async (adres) => { const o = await fetch(adres, { signal: AbortSignal.timeout(25_000) }); if (!o.ok) throw new Error(`${adres} ${o.status}`); return { dane: await o.json(), ms: zapisano(o) ?? Date.now() }; };
   const [stacje, ostrzezenia, lawiny] = await Promise.allSettled([wez('/api/stacje'), wez('/api/ostrzezenia'), wez('/api/lawiny')]);
-  if (lawiny.status === 'fulfilled') { stan.lawiny = lawiny.value.dane; rysujLawiny(); }
+  if (lawiny.status === 'fulfilled') stan.lawiny = lawiny.value.dane;
+  else stan.lawiny ??= {}; // zimą w Tatrach zostaje wtedy odesłanie do komunikatów
+  rysujLawiny();
   if (stacje.status === 'fulfilled') { stan.stacje = stacje.value.dane; rysuj(); pokazMape(); }
   if (ostrzezenia.status === 'fulfilled') stan.ostrzezenia = { ...ostrzezenia.value.dane, ms: ostrzezenia.value.ms };
   else stan.ostrzezenia ??= null; // starsze zostają, a brak jakichkolwiek trzeba powiedzieć wprost
@@ -561,20 +578,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 // --- Start i odświeżanie ---
-function odswiez() {
-  const nowy = terazSlot();
-  if (nowy !== stan.teraz) {
+function odswiez(wszystko = false) {
+  const nowy = terazSlot(), nowaChwila = nowy !== stan.teraz;
+  if (nowaChwila) {
     const patrzyNa = os.numer();
     stan.teraz = nowy;
     for (const ms of stan.klatki.keys()) if (ms < nowy - 65 * MIN) stan.klatki.delete(ms);
     if (stan.tryb === 'godzina') { rysuj(); os.wybierz(patrzyNa); } else rysuj();
-    wczytajDodatki();
-    if (nowy % (30 * MIN) === 0) { wczytajPrognozy(anuluj.signal); wczytajModel(); } else rysujPrognoze();
+    rysujPrognoze();
   }
   pracownik.postMessage({ teraz: stan.teraz });
   pokazBrakSieci($('bez-sieci'), stan.zapis, Date.now());
-  // Póki dane są z pamięci albo czegoś nie wiemy, co minutę sprawdzamy, czy wrócił zasięg.
-  if (stan.zapis && navigator.onLine) { wczytajPrognozy(anuluj.signal); wczytajDodatki(); }
+  // Póki dane są z pamięci albo ich nie ma, co minutę sprawdzamy, czy wrócił zasięg.
+  const ponow = wszystko || (navigator.onLine && (stan.zapis || !$('blad-prognozy').hidden));
+  if (nowaChwila || ponow) wczytajDodatki();
+  // Liczy się wiek prognozy, a nie godzina na zegarze, bo uśpiona zakładka może wrócić o dowolnej porze.
+  if (ponow || (nowaChwila && Date.now() - stan.pobrano > 28 * MIN)) { wczytajPrognozy(anuluj.signal); wczytajModel(); }
   if (stan.okolica === null) opiszOkolice(stan.cel, anuluj.signal);
 }
 
@@ -589,5 +608,5 @@ odswiez();
 setInterval(() => { if (!document.hidden) odswiez(); }, MIN);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) odswiez(); });
 // Po powrocie zasięgu od razu bierzemy świeże dane.
-addEventListener('online', () => { wczytajPrognozy(anuluj.signal); wczytajDodatki(); wczytajModel(); odswiez(); });
+addEventListener('online', () => odswiez(true));
 wlaczPraceBezSieci();

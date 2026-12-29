@@ -22,5 +22,5 @@ export function pokazBrakSieci(pasek, zapis, teraz) {
   if (!zapis) return;
   const minut = Math.round((teraz - zapis) / MIN);
   const kiedy = minut < 2 ? 'przed chwilą' : dataDnia(zapis) === dataDnia(teraz) ? `dziś o ${godzina(zapis)}` : `${new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long', day: 'numeric', month: 'numeric' }).format(zapis)} o ${godzina(zapis)}`;
-  pasek.textContent = `Brak zasięgu albo sieć ledwo działa. Prognoza zapisana ${kiedy}, od tego czasu pogoda i ostrzeżenia mogły się zmienić.`;
+  pasek.textContent = `Nie udało się pobrać świeżych danych. Prognoza zapisana ${kiedy}, od tego czasu pogoda i ostrzeżenia mogły się zmienić.`;
 }

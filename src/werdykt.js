@@ -29,7 +29,7 @@ export function opadZModeli(zrodla, ms) {
   return udzial >= ZGODA && mm >= 0.1 ? mm : 0;
 }
 
-export function werdykt({ sloty, srodek, teraz, zrodlo, zrodla = [], stacje, radarDziala }) {
+export function werdykt({ sloty, srodek, teraz, zrodlo, zrodla = [], bezModeli = false, stacje, radarDziala }) {
   const g = (ms) => wGodzinie(zrodlo, ms);
   const obecna = g(teraz);
   const co = rodzajGodziny(obecna);
@@ -85,6 +85,11 @@ export function werdykt({ sloty, srodek, teraz, zrodlo, zrodla = [], stacje, rad
         krotko = 'raczej sucho';
         glowne = 'Raczej nie będzie padać';
         drugie = `Szansa opadu do ${do_}: ${naDziesiatki(najwieksza)}.`;
+      } else if (bezModeli) { // sam radar w górach nie wystarczy, żeby coś obiecać
+        stan = 'czeka';
+        krotko = 'radar nic nie widzi';
+        glowne = 'Radar nic tu nie widzi';
+        drugie = 'Prognozy z modeli dla tego miejsca jeszcze nie ma.';
       } else {
         stan = 'sucho';
         krotko = `sucho do ${do_}`;
