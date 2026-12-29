@@ -4,15 +4,15 @@ import { zapisano } from './siec.js';
 import { podziel, CM_NA_MM } from './opad.js';
 
 export const ZRODLA = [
-  { id: 'chmi_aladin_central_europe_2km', nazwa: 'ALADIN', opis: 'Czechy (CHMI), siatka 2,3 km' },
-  { id: 'dmi_harmonie_arome_europe', nazwa: 'HARMONIE', opis: 'Dania (DMI), siatka 2 km' },
-  { id: 'icon_eu', nazwa: 'ICON-EU', opis: 'Niemcy (DWD), siatka 7 km' },
-  { id: 'ecmwf_ifs', nazwa: 'ECMWF', opis: 'Centrum europejskie, siatka 9 km' },
-  { id: 'meteofrance_arpege_europe', nazwa: 'ARPEGE', opis: 'Francja (Météo-France), siatka 11 km' },
-  { id: 'gfs_global', nazwa: 'GFS', opis: 'USA (NOAA), siatka 13 km' },
+  { id: 'chmi_aladin_central_europe_2km', nazwa: 'ALADIN', opis: 'z Czech, bardzo szczegółowa' },
+  { id: 'dmi_harmonie_arome_europe', nazwa: 'HARMONIE', opis: 'z Danii, bardzo szczegółowa' },
+  { id: 'icon_eu', nazwa: 'ICON-EU', opis: 'z Niemiec, szczegółowa' },
+  { id: 'ecmwf_ifs', nazwa: 'ECMWF', opis: 'wspólna europejska, szczegółowa' },
+  { id: 'meteofrance_arpege_europe', nazwa: 'ARPEGE', opis: 'z Francji, ogólna' },
+  { id: 'gfs_global', nazwa: 'GFS', opis: 'z USA, ogólna' },
 ];
 // Bez wersji „seamless”: po swoich ok. 3 dniach dokleja ona ECMWF pod nazwą ALADIN, więc porównanie by kłamało.
-const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'Szwajcaria, mieszanka modeli' };
+const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'ze Szwajcarii, łączy kilka prognoz' };
 
 const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m', 'cloud_cover', 'apparent_temperature', 'visibility', 'freezing_level_height'];
 

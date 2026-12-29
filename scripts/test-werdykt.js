@@ -23,18 +23,18 @@ const pyt = (o) => werdykt({ srodek: 12, teraz, zrodlo: zrodlo([]), stacje: null
 test('sucho', () => {
   const w = pyt({ sloty: sloty(Array(13).fill(0)) });
   assert.equal(w.glowne, 'Nie będzie padać');
-  assert.match(w.drugie, /Do 20:30 sucho/);
-  assert.match(w.pozniej, /nie widzi opadów/);
+  assert.match(w.drugie, /Przynajmniej do 20:30/);
+  assert.match(w.pozniej, /nie powinno padać/);
 });
 test('zacznie padać za pół godziny', () => {
   const w = pyt({ sloty: sloty([0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7, 0.8, 0.8, 0.8, 0.8, 0.8]) });
   assert.equal(w.glowne, 'Zacznie padać ok. 20:00');
   assert.match(w.drugie, /^Deszcz za jakieś 30 min/);
   assert.equal(w.krotko, 'deszcz ok. 20:00');
-  assert.match(w.pozniej, /ALADIN nie widzi tego opadu/);
+  assert.match(w.pozniej, /W prognozie tego nie ma/);
   const z = pyt({ sloty: sloty(Array(13).fill(1)), zrodlo: zrodlo([0.4, 0.4, 1, 0]) });
   assert.match(z.drugie, /co najmniej do 20:30/);
-  assert.match(z.pozniej, /przestanie ok\. 22:00/);
+  assert.match(z.pozniej, /Przestanie pewnie ok\. 22:00/);
 });
 test('pada i przestanie, a przy mrozie to śnieg', () => {
   const w = pyt({ sloty: sloty([1, 1, 0.8, 0.6, 0.3, 0.1, 0, 0, 0, 0, 0, 0, 0]), zrodlo: zrodlo([], -4) });
@@ -47,27 +47,27 @@ test('stacja widzi opad, którego nie widzi radar', () => {
   ]);
   const w = pyt({ sloty: sloty(Array(13).fill(0)), stacje });
   assert.equal(w.glowne, 'Pada deszcz');
-  assert.match(w.drugie, /stacja Zakopane/);
+  assert.match(w.drugie, /stacja pogodowa Zakopane/);
 });
 test('radar nic nie widzi, ale modele dają śnieg', () => {
   const mokry = zrodlo([0.3, 0.2], -6), suchy = zrodlo([], -6);
   const dwa = pyt({ sloty: sloty(Array(13).fill(0)), zrodlo: suchy, zrodla: [mokry, mokry, suchy, suchy, suchy, suchy] });
   assert.equal(dwa.stan, 'moze');
   assert.equal(dwa.glowne, 'Raczej nie będzie padać');
-  assert.match(dwa.drugie, /2 z 6 modeli przewiduje śnieg do 20:30/);
+  assert.match(dwa.drugie, /według 2 z 6 prognoz do 20:30 może padać śnieg/);
   const wiekszosc = pyt({ sloty: sloty(Array(13).fill(0)), zrodlo: suchy, zrodla: [mokry, mokry, mokry, mokry, suchy, suchy] });
-  assert.equal(wiekszosc.glowne, 'Możliwy śnieg');
+  assert.equal(wiekszosc.glowne, 'Może padać śnieg');
   const jeden = pyt({ sloty: sloty(Array(13).fill(0)), zrodlo: suchy, zrodla: [mokry, suchy, suchy, suchy, suchy, suchy] });
   assert.equal(jeden.stan, 'sucho');
 });
 test('bez radaru odpowiada model', () => {
   const w = pyt({ sloty: Array(25).fill(null), radarDziala: false, zrodlo: zrodlo([0, 0.6]) });
-  assert.equal(w.glowne, 'Możliwy deszcz');
-  assert.match(w.drugie, /ALADIN/);
+  assert.equal(w.glowne, 'Może padać deszcz');
+  assert.match(w.drugie, /sama prognoza/);
 });
 test('model zapowiada opad jutro', () => {
   const w = pyt({ sloty: sloty(Array(13).fill(0)), zrodlo: zrodlo({ 8: 0.5 }) });
-  assert.match(w.pozniej, /deszcz jutro ok\. 03:00/);
+  assert.match(w.pozniej, /Deszcz zapowiada się jutro ok\. 03:00/);
 });
 test('rodzaj opadu', () => {
   assert.equal(rodzajOpadu(-1), 'śnieg');
@@ -96,7 +96,7 @@ test('stacja na mrozie podaje śnieg w cm', () => {
     { nazwa: 'ZAKOPANE', lat: 49.2939, lon: 19.9603, opad: 1, pada: true, minuty: 10, opadMs: teraz, temp: -4, tempMs: teraz },
   ]);
   const w = pyt({ sloty: sloty(Array(13).fill(0)), stacje, zrodlo: zrodlo([], -4) });
-  assert.match(w.stacja, /ok\. 0,7 cm śniegu w 10 min/);
+  assert.match(w.stacja, /padał śnieg, ok\. 0,7 cm w 10 min/);
 });
 
 const model = (nazwa, opady, temp, ile = 200) => ({
@@ -118,9 +118,9 @@ test('porównanie: zgoda modeli i odpowiedź', () => {
   const d = przygotuj([model('A', { 24: 1 }, -2), model('B', { 24: 2 }, -4), model('C', {}, 1), model('D', { 24: 0.2 }, 1)], teraz);
   const w = odpowiedz(d, d.teraz);
   assert.equal(w.glowne, 'Śnieg');
-  assert.equal(w.drugie, '3 z 4 modeli widzi opad, najwięcej B: 1,4 cm w godzinę.');
+  assert.equal(w.drugie, 'Tak mówi 3 z 4 prognoz. Najwięcej B: 1,4 cm w godzinę.');
   assert.equal(w.temp, '−4° do 1°');
-  assert.equal(odpowiedz(d, d.teraz + 1).drugie, 'Żaden z 4 modeli nie widzi opadu.');
+  assert.equal(odpowiedz(d, d.teraz + 1).drugie, 'Żadna z 4 prognoz nie zapowiada deszczu ani śniegu.');
 });
 test('porównanie: niepełny dzień nie udaje suchego', () => {
   const d = przygotuj([model('A', {}, 3, 60)], teraz); // kończy się pojutrze rano

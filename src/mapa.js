@@ -145,13 +145,13 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     locale: {
       'NavigationControl.ZoomIn': 'Przybliż', 'NavigationControl.ZoomOut': 'Oddal',
-      'GeolocateControl.FindMyLocation': 'Celuj w moje położenie', 'GeolocateControl.LocationNotAvailable': 'Położenie niedostępne',
+      'GeolocateControl.FindMyLocation': 'Pokaż pogodę tam, gdzie jestem', 'GeolocateControl.LocationNotAvailable': 'Nie wiem, gdzie jesteś',
       'AttributionControl.ToggleAttribution': 'Źródła mapy', 'Map.Title': 'Mapa pogody',
     },
   });
   mapa.touchZoomRotate.disableRotation();
   // Na telefonie prawą stronę zajmują warstwy, więc środek mapy leży trochę w lewo i tabliczka celu się mieści.
-  if (maly()) mapa.setPadding({ right: 50 });
+  if (maly()) mapa.setPadding({ right: 66 });
   mapa.addControl(new AttributionControl({ compact: true }), 'bottom-right');
   // Na małym ekranie podpis źródeł zwija się po chwili do guzika „i”, bo zasłaniałby legendę.
   if (maly()) setTimeout(() => pojemnik.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 5000);

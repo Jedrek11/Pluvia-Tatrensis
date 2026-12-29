@@ -43,14 +43,14 @@ test('liczą się tylko godziny za dnia, a okno kończy się, gdy zaczyna padać
 
 test('gdy cały dzień jest zły, mówimy dlaczego', () => {
   const [d] = pory(zrodla(() => g({ porywy: 85 })), cel, [], TERAZ);
-  assert.deepEqual(opisPory(d), { glowne: 'lepiej odpuścić', reszta: 'porywy do 85 km/h' });
+  assert.deepEqual(opisPory(d), { glowne: 'lepiej odpuścić', reszta: 'wiatr do 85 km/h' });
   assert.equal(opisPory(pory(zrodla(() => g()), cel, [], TERAZ)[0]).glowne, 'dobrze przez cały dzień');
 });
 
 test('wichura po zmroku psuje zdanie o pięknym dniu, ale nie ocenę dnia', () => {
   const [d] = pory(zrodla((h) => g({ porywy: h >= 18 ? 95 : 20 })), cel, [], TERAZ);
   assert.equal(d.stan, DOBRZE);
-  assert.deepEqual(opisPory(d), { glowne: 'dobrze przez cały dzień', reszta: 'po zmroku porywy do 95 km/h' });
+  assert.deepEqual(opisPory(d), { glowne: 'dobrze przez cały dzień', reszta: 'po zmroku wiatr do 95 km/h' });
 });
 
 test('w środku dnia mówimy o czasie do zmroku, a nie o całym dniu', () => {

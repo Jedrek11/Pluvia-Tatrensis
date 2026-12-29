@@ -97,14 +97,14 @@ const mrozno = (pole) => { if (!mrozne.has(pole)) mrozne.set(pole, pole.temp.som
 
 /** Co widać pod myszką na mapie radaru. */
 const odczytRadaru = (klatka, rodzaj, gory) => (i) => {
-  const co = rodzaj?.(i) ?? 'deszcz', opisz = (bajt) => `${co === 'deszcz' ? '' : `${co} `}${zWody(dekoduj(bajt), co, '/h')}`;
+  const co = rodzaj?.(i) ?? 'deszcz', opisz = (bajt) => `${co} ${zWody(dekoduj(bajt), co, ' na godz.')}`;
   if (klatka[i] !== BRAK && klatka[i] >= PROG) return opisz(klatka[i]);
   if (gory) {
     const x = (i % SZER) - gory.k0, y = Math.floor(i / SZER) - gory.w0;
     const bajt = x >= 0 && y >= 0 && x < gory.szer && y < gory.wys ? gory.bajty[y * gory.szer + x] : 0;
-    if (bajt >= PROG) return `według modeli ${opisz(bajt)}`;
+    if (bajt >= PROG) return `może padać ${opisz(bajt)}`;
   }
-  return klatka[i] === BRAK ? 'poza zasięgiem radaru' : 'sucho';
+  return klatka[i] === BRAK ? 'tu radar nie sięga' : 'nie pada';
 };
 
 /** Chwila na tyle bliska teraźniejszości, że można ją porównać z pomiarami. */
@@ -112,11 +112,11 @@ const teraz = (ms) => (stan.tryb === 'dni' ? ms === pelnaGodzina() : Math.abs(ms
 /** Pomiary na mapie mają te same barwy co model, więc od razu widać, gdzie model się myli. */
 function pomiary(warstwa) {
   const swieze = (kiedy, min) => kiedy && stan.teraz - kiedy < min * MIN;
-  const punkt = (s, kolor, wartosc, kiedy) => ({ lat: s.lat, lon: s.lon, kolor, t: `${nazwaStacji(s.nazwa)}: ${wartosc}, pomiar ${godzina(kiedy)}` });
+  const punkt = (s, kolor, wartosc, kiedy) => ({ lat: s.lat, lon: s.lon, kolor, t: `${nazwaStacji(s.nazwa)}: ${wartosc}, zmierzone o ${godzina(kiedy)}` });
   if (warstwa === 'opad' && stan.tryb === 'godzina') {
-    return stan.stacje.filter((s) => s.pada && swieze(s.opadMs, 35)).map((s) => punkt(s, kolorMm(Math.max(0.1, (s.opad * 60) / (s.minuty || 10))), s.opad >= 0.05 ? `${liczba(s.opad)} mm w ${s.minuty} min` : 'śladowy opad', s.opadMs));
+    return stan.stacje.filter((s) => s.pada && swieze(s.opadMs, 35)).map((s) => punkt(s, kolorMm(Math.max(0.1, (s.opad * 60) / (s.minuty || 10))), s.opad >= 0.05 ? `pada, ${liczba(s.opad)} mm w ${s.minuty} min` : 'lekko pada', s.opadMs));
   }
-  if (warstwa === 'wiatr') return stan.stacje.filter((s) => s.porywy != null && swieze(s.porywyMs, 60)).map((s) => punkt(s, kolorWiatru(s.porywy), `porywy ${s.porywy} km/h`, s.porywyMs));
+  if (warstwa === 'wiatr') return stan.stacje.filter((s) => s.porywy != null && swieze(s.porywyMs, 60)).map((s) => punkt(s, kolorWiatru(s.porywy), `wiatr do ${s.porywy} km/h`, s.porywyMs));
   if (warstwa === 'temp') return stan.stacje.filter((s) => s.temp != null && swieze(s.tempMs, 75)).map((s) => punkt(s, kolorTemp(s.temp), `${liczba(s.temp)}°C`.replace('-', '−'), s.tempMs));
   return [];
 }
@@ -248,8 +248,8 @@ function rysuj() {
   naRadarze = w.krotko;
   podpiszCel();
   const spoznienie = stan.T ? (Date.now() - stan.T) / MIN : 0;
-  $('stan-radaru').textContent = !stan.radarDziala ? 'Radar nie odpowiada. Próbuję co minutę.'
-    : !stan.T ? '' : spoznienie > 25 ? `Uwaga: radar z ${godzina(stan.T)}` : `Radar z ${godzina(stan.T)}${stan.slowacja ? '' : ', bez słowackiego'}`;
+  $('stan-radaru').textContent = !stan.radarDziala ? 'Radar nie działa. Próbuję co minutę.'
+    : !stan.T ? '' : spoznienie > 25 ? `Uwaga: dane z ${godzina(stan.T)}` : `Dane z ${godzina(stan.T)}${stan.slowacja ? '' : ', bez Słowacji'}`;
 }
 
 // --- Oś czasu: co na niej stoi ---
@@ -257,18 +257,18 @@ const pelnaGodzina = () => Math.floor(stan.teraz / GODZ) * GODZ;
 const godzinaAladina = (ms) => aladin()?.godziny.find((g) => g.ms <= ms && ms < g.ms + GODZ);
 /** Wartość z mapy w celu, gdy klatka modelu już jest. */
 function tekstZMapy(ms) {
-  if (!stan.mapaModelu) return 'mapa modelu nie odpowiada';
+  if (!stan.mapaModelu) return 'mapa teraz nie działa';
   if (!model.zakres()) return 'wczytuję mapę';
-  if (!model.ma(stan.warstwa, ms)) return 'poza zakresem modelu';
-  if (!wSiatce(stan.cel.lon, stan.cel.lat)) return 'cel poza mapą';
+  if (!model.ma(stan.warstwa, ms)) return 'tak daleko prognoza nie sięga';
+  if (!wSiatce(stan.cel.lon, stan.cel.lat)) return 'to miejsce jest poza mapą';
   const pole = model.podReka(stan.warstwa, ms);
   if (stan.warstwa === 'suma') {
     if (ms <= pelnaGodzina()) return 'przesuń dalej, żeby zobaczyć, ile spadnie';
-    if (pole) return `w celu od teraz ${WARSTWY.suma.tekst(pole, piksel(stan.cel))}`;
+    if (pole) return `od teraz: ${WARSTWY.suma.tekst(pole, piksel(stan.cel))}`;
     const godziny = Math.round((ms - pelnaGodzina()) / GODZ);
     return `liczę sumę, ${Array.from({ length: godziny }, (_, i) => stan.gotowe.has(`opad/${pelnaGodzina() + i * GODZ}`)).filter(Boolean).length} z ${godziny} godzin`;
   }
-  return pole ? `w celu ${WARSTWY[stan.warstwa].tekst(pole, piksel(stan.cel))}` : 'wczytuję mapę';
+  return pole ? WARSTWY[stan.warstwa].tekst(pole, piksel(stan.cel)) : 'wczytuję mapę';
 }
 
 function osRadaru(klatki) {
@@ -287,13 +287,15 @@ function osRadaru(klatki) {
   const opis = (i) => {
     const s = klatki[i], min = (i - SRODEK) * 5;
     const wzgledem = min === 0 ? 'teraz' : min < 0 ? `${min === -60 ? '1 h' : `${-min} min`} temu` : `za ${min === 60 ? '1 h' : `${min} min`}`;
-    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, model ALADIN, ${tekstZMapy(ms[i])}` };
-    if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżego radaru` };
-    const pada = !s ? 'wczytuję mapę' : !s.punkt ? 'poza zasięgiem radaru'
-      : s.punkt.bajt >= PROG ? `w celu ${s.co === 'deszcz' ? '' : `${s.co} `}${zWody(dekoduj(s.punkt.bajt), s.co, '/h')}`
-      : s.model ? `radar nic nie widzi, modele dają ${s.co} ${zWody(s.model, s.co, '/h')}`
-      : s.gory ? 'radar nic nie widzi' : 'w celu sucho'; // w górach pusty radar to jeszcze nie sucho
-    return { czas: godzina(ms[i]), opis: `${wzgledem}, ${s?.prognoza ? 'prognoza z ruchu opadów' : 'pomiar radaru'}, ${pada}` };
+    if (!opad) return { czas: godzina(ms[i]), opis: `${wzgledem}, ${tekstZMapy(ms[i])}` };
+    if (!s && (!stan.radarDziala || (stan.T && ms[i] - stan.T > NAJDALEJ * MIN))) return { czas: godzina(ms[i]), opis: `${wzgledem}, brak świeżych danych z radaru` };
+    // Czas gramatyczny idzie za suwakiem: padało, pada, będzie padać.
+    const [nie, tak, moze] = min < 0 ? ['nie padało', 'padał', 'mógł padać'] : min ? ['nie będzie padać', 'będzie padać', 'może padać'] : ['nie pada', 'pada', 'może padać'];
+    const pada = !s ? 'wczytuję mapę' : !s.punkt ? 'tu radar nie sięga'
+      : s.punkt.bajt >= PROG ? `${tak} ${s.co}, ${zWody(dekoduj(s.punkt.bajt), s.co, ' na godz.')}`
+      : s.model ? `${moze} ${s.co}, ${zWody(s.model, s.co, ' na godz.')}`
+      : s.gory ? `raczej ${nie}` : nie; // w górach pusty radar to jeszcze nie pewność
+    return { czas: godzina(ms[i]), opis: `${wzgledem} ${pada}` };
   };
   const skok = (nazwa, i, od, koniec) => ({ nazwa, kiedy: godzina(ms[i]), i, od, do: koniec });
   return {
@@ -325,7 +327,7 @@ function osModelu() {
   });
   const opis = (i) => {
     const d = dni.find((x) => i >= x.od && i < x.do);
-    return { czas: godzina(ms[i]), opis: `${d.nazwa.toLocaleLowerCase('pl')}, model ALADIN, ${tekstZMapy(ms[i])}` };
+    return { czas: godzina(ms[i]), opis: `${d.nazwa.toLocaleLowerCase('pl')}, ${tekstZMapy(ms[i])}` };
   };
   return { tryb: 'dni', ms, teraz: 0, tempo: 230, sloty, opis, skoki: dni.map((d) => ({ nazwa: d.nazwa[0].toUpperCase() + d.nazwa.slice(1), i: d.i, od: d.od, do: d.do })) };
 }
@@ -439,7 +441,7 @@ async function wczytajPrognozy(signal) {
 /** Bez prognozy dla tego miejsca panel ma być pusty, a nie pokazywać poprzednie. */
 function wyczyscPrognoze() {
   for (const id of ['dni', 'godziny', 'zrodla', 'pory']) $(id).replaceChildren();
-  $('ktore-zrodlo').textContent = 'modelu';
+  $('ktore-zrodlo').textContent = '';
   $('otworz-porownanie').disabled = true;
   pokazBrakSieci($('bez-sieci'), null);
   rysuj();
@@ -462,7 +464,7 @@ function rysujPrognoze() {
 function rysujSzczegoly() {
   const z = wybraneZrodlo();
   pokazGodziny($('godziny'), z, stan.teraz);
-  $('ktore-zrodlo').textContent = z.nazwa;
+  $('ktore-zrodlo').textContent = `: ${z.nazwa}`;
   pokazDni($('dni'), podsumuj(stan.zrodla, z.id, stan.teraz), stan.teraz, (d) => {
     const ms = dataDnia(d.ms) === dataDnia(stan.teraz) ? pelnaGodzina() : d.ms + 12 * GODZ;
     // Dni, których mapa już nie obejmuje, pokazuje porównanie modeli.

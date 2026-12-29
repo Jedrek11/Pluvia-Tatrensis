@@ -41,9 +41,9 @@ const OPISY = {
   opad: (w) => w[0],
   moze: () => 'może popadać',
   burza: (w) => (w.some(Boolean) ? 'burze' : 'możliwa burza'),
-  wiatr: (w) => `porywy do ${Math.round(Math.max(...w))} km/h`,
-  mroz: (w) => `odczuwalna ${stopnie(Math.min(...w))}`,
-  upal: (w) => `odczuwalna ${stopnie(Math.max(...w))}`,
+  wiatr: (w) => `wiatr do ${Math.round(Math.max(...w))} km/h`,
+  mroz: (w) => `mróz, na wietrze jak ${stopnie(Math.min(...w))}`,
+  upal: (w) => `upał, jakby było ${stopnie(Math.max(...w))}`,
   mgla: () => 'mgła albo chmura na szlaku',
   alarm: (w) => { const o = w.reduce((a, b) => (b.stopien > a.stopien ? b : a)); return `ostrzeżenie: ${o.nazwa[0].toLowerCase()}${o.nazwa.slice(1)}${o.wiatr ? ` do ${o.wiatr.at(-1)} km/h` : ''}`; },
 };
@@ -124,7 +124,7 @@ export function pokazPory(kontener, dni, teraz, { lawinowy, ostrzezenia }, naWyb
   const nazwa = (ms) => (dataDnia(ms) === dataDnia(teraz) ? 'Dziś' : dataDnia(ms) === dataDnia(teraz + 24 * GODZ) ? 'Jutro' : dlugi.format(ms).replace(/^./, (c) => c.toUpperCase()));
   kontener.replaceChildren(
     el('h2', {}, 'Kiedy wyjść'),
-    ...(ostrzezenia === 'nieznane' ? [el('p.pora-uwaga', {}, 'Same modele, bez ostrzeżeń IMGW i SHMÚ, bo nie udało się ich sprawdzić.')] : []),
+    ...(ostrzezenia === 'nieznane' ? [el('p.pora-uwaga', {}, 'Uwaga: nie udało się sprawdzić ostrzeżeń, więc tutaj ich nie ma.')] : []),
     ...dni.map((d) => {
       const { glowne, reszta } = opisPory(d);
       return el('button.pora', { type: 'button', onclick: () => naWybor(d.godziny[d.okno?.od ?? 0].ms) },
@@ -132,8 +132,8 @@ export function pokazPory(kontener, dni, teraz, { lawinowy, ostrzezenia }, naWyb
         reszta && el('span.pora-reszta', {}, reszta),
         el('span.pora-pasek', { 'aria-hidden': 'true' }, d.godziny.map((g, i) => el(`i.ocena-${g.ocena}`, { title: `${godzina(g.ms)}: ${NAPISY[g.ocena]}${g.powody.length ? `, ${powody([g]).join(', ')}` : ''}` },
           i % 3 === 0 && el('span', {}, godzina(g.ms).slice(0, 2).replace(/^0/, ''))))),
-        d.izoterma != null && el('span.pora-zero', {}, `0°C na wysokości ok. ${Math.round(d.izoterma / 50) * 50} m`));
+        d.izoterma != null && el('span.pora-zero', {}, d.izoterma < 300 ? 'mróz wszędzie' : `mróz od ok. ${Math.round(d.izoterma / 50) * 50} m w górę`));
     }),
-    el('p.wskazowka', {}, 'Ocena samej pogody w celu, w świetle dnia. Lawin nie uwzględnia', lawinowy >= 3 ? `, a dziś stopień sięga ${lawinowy} z 5.` : '.'),
+    el('p.wskazowka', {}, 'To tylko pogoda za dnia. Lawiny sprawdź osobno', lawinowy >= 3 ? `, dziś zagrożenie sięga ${lawinowy} w skali do 5.` : '.'),
   );
 }

@@ -17,7 +17,7 @@ export function pokazWerdykt(kontener, w) {
   );
 }
 
-/** Każde źródło jako wiersz z najbliższą dobą: od razu widać, które modele się zgadzają. */
+/** Każde źródło jako wiersz z najbliższą dobą: od razu widać, które prognozy się zgadzają. */
 export function pokazZrodla(kontener, zrodla, wybrane, teraz, naWybor) {
   const od = Math.floor(teraz / (60 * MIN)) * 60 * MIN;
   const godziny = Array.from({ length: DOBA }, (_, i) => od + i * 60 * MIN);
@@ -31,7 +31,7 @@ export function pokazZrodla(kontener, zrodla, wybrane, teraz, naWybor) {
       if (g) { suma.deszcz += g.deszcz; suma.snieg += g.snieg; }
       const mokro = g?.opad >= 0.1;
       return el(mokro ? 'i.mokra' : g ? 'i' : 'i.brak', {
-        title: g ? `${godzina(ms)}: ${mokro ? `${rodzajGodziny(g)} ${ilosc(g)}` : 'sucho'}` : `${godzina(ms)}: brak prognozy`,
+        title: g ? `${godzina(ms)}: ${mokro ? `${rodzajGodziny(g)} ${ilosc(g)}` : 'nie pada'}` : `${godzina(ms)}: brak prognozy`,
         style: mokro ? `background:${kolorMm(g.opad)}` : null,
       });
     });
@@ -39,9 +39,9 @@ export function pokazZrodla(kontener, zrodla, wybrane, teraz, naWybor) {
     return el('label.zrodlo', {},
       el('input', { type: 'radio', name: 'zrodlo', value: z.id, checked: z.id === wybrane, onchange: () => naWybor(z.id) }),
       el('span.zrodlo-nazwa', {}, z.nazwa),
-      el('span.zrodlo-suma', {}, ilosc(suma) || 'sucho'),
+      el('span.zrodlo-suma', {}, ilosc(suma) || 'nie pada'),
       el('span.zrodlo-opis', {}, z.opis),
-      el('span.kratki', { role: 'img', 'aria-label': ileMokrych ? `opad przez ${ileMokrych} z 24 godzin` : 'bez opadu przez 24 godziny' }, kratki));
+      el('span.kratki', { role: 'img', 'aria-label': ileMokrych ? `pada przez ${ileMokrych} z 24 godzin` : 'przez 24 godziny nie pada' }, kratki));
   });
   kontener.replaceChildren(skala, ...wiersze);
 }
@@ -69,10 +69,10 @@ export function pokazGodziny(kontener, zrodlo, teraz) {
       el('tbody', {},
         wiersz('Niebo', (x) => ikona(niebo(x)), 'niebo'),
         wiersz('Temp.', (x) => stopnie(x.temp), 'temp'),
-        g.some((x) => x.odczuwalna != null) && wiersz('Odczuwalna', (x) => (x.odczuwalna == null ? '' : stopnie(x.odczuwalna)), 'odczuwalna'),
+        g.some((x) => x.odczuwalna != null) && wiersz('Odczuwalnie', (x) => (x.odczuwalna == null ? '' : stopnie(x.odczuwalna)), 'odczuwalna'),
         (jestDeszcz || !jestSnieg) && wiersz('Deszcz, mm', (x) => ile(x.deszcz, x.deszcz), 'opad'),
         jestSnieg && wiersz('Śnieg, cm', (x) => ile(x.snieg, x.snieg / CM_NA_MM), 'opad'),
-        g.some((x) => x.porywy != null) && wiersz('Porywy, km/h', (x) => (x.porywy == null ? '' : String(Math.round(x.porywy))), 'wiatr'))));
+        g.some((x) => x.porywy != null) && wiersz('Wiatr do, km/h', (x) => (x.porywy == null ? '' : String(Math.round(x.porywy))), 'wiatr'))));
   kontener.replaceChildren(ramka);
   ramka.scrollLeft = przewin;
 }

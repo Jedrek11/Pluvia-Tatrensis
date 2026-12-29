@@ -19,14 +19,14 @@ const zSumy = (p, i) => ({ deszcz: Math.max(0, (p.mm[i] - p.cm[i] / CM_NA_MM) / 
 
 export const WARSTWY = {
   opad: {
-    nazwa: 'Opad', ikona: 'deszcz',
-    tekst(p, i) { const co = RODZAJE[p.rodzaj[i]]; return p.mapa[i] >= PROG ? `${co === 'deszcz' ? '' : `${co} `}${zWody(dekoduj(p.mapa[i]), co)}` : 'sucho'; },
+    nazwa: 'Czy pada', ikona: 'deszcz',
+    tekst(p, i) { const co = RODZAJE[p.rodzaj[i]]; return p.mapa[i] >= PROG ? `${co} ${zWody(dekoduj(p.mapa[i]), co)}` : 'nie pada'; },
     slupek: (g) => (g.opad >= 0.1 ? slupekOpadu(g.opad) : null),
   },
   suma: {
-    nazwa: 'Suma', ikona: 'suma', pole: (p) => p.mm, od: 0,
-    tekst(p, i) { const { deszcz, snieg } = zSumy(p, i); return [snieg >= 0.2 && `śnieg ${liczba(snieg)} cm`, deszcz >= 0.3 && `deszcz ${liczba(deszcz)} mm`].filter(Boolean).join(', ') || 'sucho'; },
-    krotko(p, i) { const { deszcz, snieg } = zSumy(p, i); return snieg / CM_NA_MM > deszcz ? `${WARSTWY.suma.etykieta(p, i)} śniegu` : deszcz < 0.3 ? 'sucho' : `${WARSTWY.suma.etykieta(p, i)} deszczu`; },
+    nazwa: 'Ile spadnie', ikona: 'suma', pole: (p) => p.mm, od: 0,
+    tekst(p, i) { const { deszcz, snieg } = zSumy(p, i); return [snieg >= 0.2 && `śnieg ${liczba(snieg)} cm`, deszcz >= 0.3 && `deszcz ${liczba(deszcz)} mm`].filter(Boolean).join(', ') || 'nic nie spadnie'; },
+    krotko(p, i) { const { deszcz, snieg } = zSumy(p, i); return snieg / CM_NA_MM > deszcz ? `${WARSTWY.suma.etykieta(p, i)} śniegu` : deszcz < 0.3 ? 'nic nie spadnie' : `${WARSTWY.suma.etykieta(p, i)} deszczu`; },
     /** Na mapie jedna liczba: to, czego spadnie więcej. */
     etykieta(p, i) {
       const { deszcz, snieg } = zSumy(p, i), [v, jedn] = snieg / CM_NA_MM > deszcz ? [snieg, 'cm'] : [deszcz, 'mm'];
@@ -36,7 +36,7 @@ export const WARSTWY = {
   },
   wiatr: {
     nazwa: 'Wiatr', ikona: 'wiatr', jedn: 'km/h', progi: [20, 40, 60, 80, 100, 120], kolor: kolorWiatru,
-    pole: (p) => p.porywy, od: 0, tekst: (p, i) => `porywy ${Math.round(p.porywy[i] * 1.2)} km/h`, etykieta: (p, i) => `${Math.round(p.porywy[i] * 1.2)}`,
+    pole: (p) => p.porywy, od: 0, tekst: (p, i) => `wiatr do ${Math.round(p.porywy[i] * 1.2)} km/h`, etykieta: (p, i) => `${Math.round(p.porywy[i] * 1.2)}`,
     slupek: (g) => (g.porywy == null ? null : { wys: Math.min(100, 6 + g.porywy * 0.8), kolor: kolorWiatru(g.porywy) }),
   },
   temp: {

@@ -12,7 +12,7 @@ export function stworzOs(kontener, { naZmiane, naTryb }) {
   const suwak = el('input.suwak', { type: 'range', min: 0, step: 1, 'aria-label': 'Czas na mapie' });
   suwak.addEventListener('input', () => { stop(); wybierz(+suwak.value); });
   const skoki = el('div.skoki');
-  const tryby = [['godzina', 'Radar ±1 h'], ['dni', 'Prognoza 3 dni']].map(([id, nazwa]) =>
+  const tryby = [['godzina', 'Najbliższa godzina'], ['dni', 'Na 3 dni']].map(([id, nazwa]) =>
     el('button', { type: 'button', 'data-tryb': id, onclick: () => { stop(); naTryb(id); } }, nazwa));
   kontener.append(
     el('div.czas-gora', {}, graj, el('div.czas-napis', {}, czas, opis), el('div.tryby', { role: 'group', 'aria-label': 'Zakres czasu' }, tryby)),

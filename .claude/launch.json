@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "pluvia", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 }
+    { "name": "pluvia", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "pluvia-telefon", "runtimeExecutable": "npm", "runtimeArgs": ["run", "telefon"], "port": 4200 }
   ]
 }

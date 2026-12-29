@@ -36,11 +36,11 @@ export function podsumuj(zrodla, wybrane, teraz) {
 export function pokazDni(kontener, dni, teraz, naWybor) {
   kontener.replaceChildren(...dni.filter((d) => d.zrodlo).map((d) => {
     const dzis = dataDnia(d.ms) === dataDnia(teraz);
-    return el('button.dzien-kafel', { type: 'button', title: `Według ${d.zrodlo.nazwa}`, onclick: () => naWybor(d) },
+    return el('button.dzien-kafel', { type: 'button', title: `Prognoza ${d.zrodlo.nazwa}`, onclick: () => naWybor(d) },
       el('span.dzien-nazwa', {}, dzis ? 'Dziś' : skrot.format(d.ms)),
       ikona(d.obrazek),
       el('span.dzien-temp', {}, el('b', {}, stopnie(d.tMax)), ` ${stopnie(d.tMin)}`),
-      el(`span.dzien-opad${d.snieg > d.deszcz ? '.snieg-napis' : ''}`, {}, ilosc(d) || 'sucho'),
-      d.porywy != null && el(`span.dzien-wiatr${d.porywy >= 60 ? '.mocny' : ''}`, {}, `${Math.round(d.porywy)} km/h`));
+      el(`span.dzien-opad${d.snieg > d.deszcz ? '.snieg-napis' : ''}`, {}, ilosc(d) || 'nie pada'),
+      d.porywy != null && el(`span.dzien-wiatr${d.porywy >= 60 ? '.mocny' : ''}`, {}, `wiatr ${Math.round(d.porywy)}`));
   }));
 }

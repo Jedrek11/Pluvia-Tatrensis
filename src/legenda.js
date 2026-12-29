@@ -15,10 +15,10 @@ const PLATEK = 'M8 1.5v13M2.4 4.7l11.2 6.6M13.6 4.7 2.4 11.3M6 2.8l2 1.7 2-1.7M6
 
 /** Te same kolory czytamy dwojako: krople to mm deszczu, płatki to cm śniegu. */
 const opad = ({ snieg, modele, stacje }) => [
-  el('div.legenda-deszcz', {}, znak(KROPLE), PROGI.map((mm) => el('span', { style: `--barwa:${kolorMm(mm)}` }, liczba(mm))), el('b', {}, 'mm/h')),
-  snieg && el('div.legenda-snieg', {}, znak(PLATEK), PROGI.map((mm) => el('span', {}, liczba(mm * CM_NA_MM))), el('b', {}, 'cm/h')),
-  modele && el('div.legenda-dodatek', {}, el('i', { style: `background:rgb(${KOLOR_MODELU} / .6)` }), 'widzą tylko modele'),
-  stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja'), 'pada na stacji'),
+  el('div.legenda-deszcz', {}, znak(KROPLE), PROGI.map((mm) => el('span', { style: `--barwa:${kolorMm(mm)}` }, liczba(mm))), el('b', {}, 'mm na godz.')),
+  snieg && el('div.legenda-snieg', {}, znak(PLATEK), PROGI.map((mm) => el('span', {}, liczba(mm * CM_NA_MM))), el('b', {}, 'cm na godz.')),
+  modele && el('div.legenda-dodatek', {}, el('i', { style: `background:rgb(${KOLOR_MODELU} / .6)` }), 'według prognozy'),
+  stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja'), 'zmierzone: pada'),
 ];
 const suma = () => [
   el('div.legenda-deszcz', {}, znak(KROPLE), PROGI_SUMY.map((mm) => el('span', { style: `--barwa:${kolorSumy(mm)}` }, mm)), el('b', {}, 'mm')),
@@ -26,7 +26,7 @@ const suma = () => [
 ];
 const pole = ({ progi, kolor, jedn, nazwa }, { stacje }) => [
   el('div.legenda-deszcz', { 'aria-label': nazwa }, progi.map((v) => el('span', { style: `--barwa:${kolor(v)}` }, String(v).replace('-', '−'))), el('b', {}, jedn)),
-  stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja', { style: `background:${kolor(progi[1])}` }), 'pomiar na stacji'),
+  stacje && el('div.legenda-dodatek', {}, el('i.legenda-stacja', { style: `background:${kolor(progi[1])}` }), 'zmierzone'),
 ];
 
 export function stworzLegende(kontener) {

@@ -50,13 +50,13 @@ export function zgoda(dane, i) {
 
 export function odpowiedz(dane, i) {
   const s = zgoda(dane, i);
-  if (!s.z) return { stan: 'czeka', glowne: 'Brak prognozy', drugie: 'Żaden model nie obejmuje tej godziny.', s };
+  if (!s.z) return { stan: 'czeka', glowne: 'Brak prognozy', drugie: 'Żadna prognoza nie sięga tak daleko.', s };
   const czesc = s.ile / s.z;
   const stan = czesc >= 0.6 ? 'pada' : czesc >= 0.3 ? 'moze' : 'sucho';
-  const glowne = !s.ile ? 'Sucho' : stan === 'pada' ? zGory(s.co) : stan === 'moze' ? `Możliwy ${s.co}` : 'Raczej sucho';
+  const glowne = !s.ile ? 'Nie pada' : stan === 'pada' ? zGory(s.co) : stan === 'moze' ? `Może padać ${s.co}` : 'Raczej nie pada';
   const ile = s.najwiecej && `${s.najwiecej.nazwa}: ${ilosc(s.najwiecej.godziny[i])} w godzinę`;
-  const opad = !s.ile ? (s.z === 1 ? `${dane.rzedy.find((r) => r.godziny[i]).nazwa} nie widzi opadu.` : `Żaden z ${s.z} modeli nie widzi opadu.`)
-    : s.ile === 1 ? `Opad widzi tylko ${ile}.` : `${s.ile} z ${s.z} modeli widzi opad, najwięcej ${ile}.`;
+  const opad = !s.ile ? (s.z === 1 ? `${dane.rzedy.find((r) => r.godziny[i]).nazwa} nie zapowiada deszczu ani śniegu.` : `Żadna z ${s.z} prognoz nie zapowiada deszczu ani śniegu.`)
+    : s.ile === 1 ? `Zapowiada to tylko jedna prognoza. ${ile}.` : `Tak mówi ${s.ile} z ${s.z} prognoz. Najwięcej ${ile}.`;
   const t0 = stopnie(s.tMin), t1 = stopnie(s.tMax);
   return { stan, glowne, drugie: opad, temp: t0 === t1 ? t0 : `${t0} do ${t1}`, s };
 }
@@ -143,7 +143,7 @@ export function stworzPorownanie(okno) {
       const znak = g ? niebo(g) : '';
       if (z.dataset.znak !== znak) { z.dataset.znak = znak; z.firstChild.replaceChildren(...(znak ? [ikona(znak)] : [])); }
       z.children[1].textContent = g ? stopnie(g.temp) : '';
-      z.children[2].textContent = g ? ilosc(g) || 'sucho' : 'nie sięga';
+      z.children[2].textContent = g ? ilosc(g) || 'nie pada' : 'nie sięga';
       z.classList.toggle('mokro', pada(g));
     });
   }
@@ -180,9 +180,9 @@ export function stworzPorownanie(okno) {
     const zgodaDni = dane.dni.map((d) => {
       const sumy = dane.rzedy.map((r) => sumaDnia(r, d)).filter(Boolean);
       const mokre = sumy.filter((s) => s.deszcz + s.snieg / 0.7 >= 0.2).length;
-      return sumy.length ? [el('b', {}, mokre ? `${mokre} z ${sumy.length}` : 'sucho')] : [];
+      return sumy.length ? [el('b', {}, mokre ? `${mokre} z ${sumy.length}` : 'nie pada')] : [];
     });
-    const rzedy = [rzad('Zgoda modeli', 'ile z nich widzi opad', el('div.por-zywe.por-zgoda'),
+    const rzedy = [rzad('Razem', 'ile prognoz mówi, że pada', el('div.por-zywe.por-zgoda'),
       wszystkie.flatMap((s, i) => (s.ile ? [slupek(i, (100 * s.ile) / s.z, s.deszczu > 0.95 ? 'deszcz' : s.deszczu < 0.05 ? 'snieg' : 'mieszany', `${s.ile} z ${s.z}`, s.deszczu)] : [])),
       zgodaDni, co3.filter((i) => wszystkie[i].z).map((i) => [i, `${wszystkie[i].ile}/${wszystkie[i].z}`]), T)];
     for (const r of dane.rzedy) {
@@ -194,7 +194,7 @@ export function stworzPorownanie(okno) {
           const s = sumaDnia(r, d);
           if (!s) return [];
           const ile = ilosc(s).split(' + ').filter(Boolean);
-          return [ile.length ? ile.map((t) => el('b', {}, t)) : el('span', {}, 'sucho'), el('small', {}, `${stopnie(s.tMin)} do ${stopnie(s.tMax)}`)].flat();
+          return [ile.length ? ile.map((t) => el('b', {}, t)) : el('span', {}, 'nie pada'), el('small', {}, `${stopnie(s.tMin)} do ${stopnie(s.tMax)}`)].flat();
         }),
         co3.filter((i) => r.godziny[i]).map((i) => [i, [ikona(niebo(r.godziny[i])), stopnie(r.godziny[i].temp)]]),
         ostatnia));
@@ -244,7 +244,7 @@ export function stworzPorownanie(okno) {
     miejsce = nazwa;
     dane = przygotuj(zrodla, teraz);
     const i = ms == null ? -1 : dane.godziny.indexOf(ms);
-    tytul.replaceChildren('Porównanie', el('span.dlugi', {}, ' modeli'), `: ${miejsce}`);
+    tytul.replaceChildren('Porównanie', el('span.dlugi', {}, ' prognoz'), `: ${miejsce}`);
     narysuj();
     ustawOkno();
     wskaz(i < 0 ? dane.teraz : i);

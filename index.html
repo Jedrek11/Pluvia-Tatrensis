@@ -55,28 +55,28 @@
         <div id="ostrzezenia" hidden></div>
         <div id="lawiny" hidden></div>
         <div id="pory" role="group" aria-label="Kiedy wyjść" hidden></div>
-        <p class="wskazowka">Kliknij mapę, żeby wycelować w inne miejsce, albo wybierz:</p>
+        <p class="wskazowka">Kliknij na mapie miejsce, które Cię interesuje, albo wybierz:</p>
         <div id="miejsca"></div>
       </section>
 
       <section class="prognoza" aria-labelledby="tytul-prognozy">
         <div class="tytul-z-guzikiem">
-          <h2 id="tytul-prognozy">Co mówią modele</h2>
+          <h2 id="tytul-prognozy">Co mówią różne prognozy</h2>
           <button type="button" id="otworz-porownanie" disabled>Porównaj na 5 dni</button>
         </div>
-        <p class="wskazowka">Opad w najbliższej dobie: deszcz w mm, śnieg w cm. Wybierz źródło, żeby zobaczyć szczegóły.</p>
+        <p class="wskazowka">Ile spadnie przez najbliższą dobę: deszcz w mm, śnieg w cm. Kliknij prognozę, żeby zobaczyć ją godzina po godzinie.</p>
         <p id="blad-prognozy" hidden>Nie udało się pobrać prognoz. <button type="button" id="ponow">Spróbuj ponownie</button></p>
         <div id="zrodla" role="radiogroup" aria-label="Źródło prognozy"></div>
-        <h2>Godziny według <span id="ktore-zrodlo">modelu</span></h2>
+        <h2>Godzina po godzinie<span id="ktore-zrodlo"></span></h2>
         <div id="godziny"></div>
       </section>
 
       <footer class="stopka">
-        <p>Płatki na mapie to śnieg, krople to deszcz. Radar mierzy tylko ilość wody, więc rodzaj opadu wynika z temperatury na danej wysokości, a centymetry śniegu z radaru są przybliżone (0,7 cm na 1 mm wody).</p>
-        <p>Fioletowe pola w górach to opad, którego radar nie widzi, ale przewiduje go większość modeli. To przypuszczenie, a nie pomiar: na stacjach powyżej 1000 m sprawdzało się mniej więcej w połowie przypadków.</p>
-        <p>Deszcz na mapie za godzinę to przesunięcie tego, co widzi radar. Opadu, który dopiero powstanie, taka prognoza nie pokaże. Mapy na trzy dni, wiatr, temperatura i chmury pochodzą z modelu ALADIN (siatka 2,3 km).</p>
-        <p>Strona nie zastępuje komunikatów <a href="https://www.topr.pl/">TOPR</a> i <a href="https://www.hzs.sk/">HZS</a>. Stopień zagrożenia lawinowego odczytujemy z komunikatów <a href="https://lawiny.topr.pl/">TOPR</a> i <a href="https://laviny.sk/">HZS</a>. Przed wyjściem w góry przeczytaj cały komunikat, bo liczba to za mało.</p>
-        <p>Źródłem pochodzenia polskich danych radarowych i pomiarów jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy. Dane IMGW-PIB zostały przetworzone. Słowackie radary i stacje: <a href="https://opendata.shmu.sk">SHMÚ</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>), dane przetworzone. Modele i wyszukiwarka miejsc: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), w tym ALADIN czeskiej służby <a href="https://www.chmi.cz/">CHMI</a>. Ostrzeżenia: IMGW-PIB i SHMÚ przez <a href="https://meteoalarm.org/">MeteoAlarm</a>, mogą dotrzeć z opóźnieniem. Nazwy miejsc: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+        <p>Płatki na mapie to śnieg, krople to deszcz. 1 mm deszczu to litr wody na metr kwadratowy. Centymetry śniegu są przybliżone.</p>
+        <p>Fioletowe miejsca w górach: radar nic tam nie widzi, bo zasłaniają go szczyty, ale większość prognoz mówi, że pada. To tylko przypuszczenie, sprawdzało się mniej więcej w połowie przypadków.</p>
+        <p>Mapa na najbliższą godzinę przesuwa deszcz i śnieg, które widać już teraz. Nagłej burzy, która dopiero się zbierze, nie pokaże. Mapy na trzy dni, wiatr, temperatura i chmury pochodzą z czeskiej prognozy ALADIN.</p>
+        <p>Strona nie zastępuje komunikatów <a href="https://www.topr.pl/">TOPR</a> i <a href="https://www.hzs.sk/">HZS</a>. Zagrożenie lawinowe bierzemy z komunikatów <a href="https://lawiny.topr.pl/">TOPR</a> i <a href="https://laviny.sk/">HZS</a>. Przed wyjściem w góry przeczytaj cały komunikat, bo liczba to za mało.</p>
+        <p>Źródłem pochodzenia polskich danych radarowych i pomiarów jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy. Dane IMGW-PIB zostały przetworzone. Słowackie radary i stacje: <a href="https://opendata.shmu.sk">SHMÚ</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>), dane przetworzone. Prognozy i wyszukiwarka miejsc: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), w tym ALADIN czeskiej służby <a href="https://www.chmi.cz/">CHMI</a>. Ostrzeżenia: IMGW-PIB i SHMÚ przez <a href="https://meteoalarm.org/">MeteoAlarm</a>, mogą dotrzeć z opóźnieniem. Nazwy miejsc: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
       </footer>
     </aside>
   </main>
