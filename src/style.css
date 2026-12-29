@@ -16,7 +16,7 @@
   --atrament: #14241f; --atrament-2: #4b5f57; --papier: #f7f9f8; --plansza: #fff; --kreska: #d5ddd8; --obrys: #b9c6bf;
   --guzik: #fff; --najazd: #ecf1ee; --wybrane: #dfe9e3; --swierk: #17493a; --swierk-najazd: #20634f; --znak-marki: #17493a;
   --deszcz: #2250ae; --moze: #44617f; --czeka: #4b5f57; --fokus: #1a73d9; --celownik: #c8102e;
-  --suche: #a9b8b0; --puste: #e3e9e6; --zero: #6d7f77; --na-swierku: #cfe0d8; --chmura: 88 100 108; --tlo-mapy: #e9eeea;
+  --suche: #a9b8b0; --puste: #e3e9e6; --zero: #5d7068; --na-swierku: #cfe0d8; --chmura: 88 100 108; --tlo-mapy: #e9eeea;
   --szklo: rgb(255 255 255 / .92); --cien: 0 1px 5px rgb(20 36 31 / .25); --opad-tekst: #2250ae;
   --c-deszcz: #1f559f; --c-snieg: #5b95d6; --pas-nocy: rgb(23 73 58 / .07); --zolty: #8a6100; --pomaranczowy: #a84300; --czerwony: #b3122a;
   color-scheme: light;
@@ -333,6 +333,22 @@ tr > :first-child {
   tr > :first-child { padding-left: 1rem; }
   .dni th span { left: 6.9rem; }
   .glowne { font-size: 1.95rem; }
+}
+
+/* Telefon w poziomie: mało wysokości, więc warstwy leżą w rzędzie, a mapa i oś czasu mieszczą się razem */
+@media (max-width: 950px) and (max-height: 480px) {
+  .uklad { display: block; height: auto; }
+  .panel { border-right: 0; overflow: visible; }
+  .scena { height: 100dvh; min-height: 0; }
+  .warstwy { top: .6rem; right: 56px; grid-auto-flow: column; }
+  .warstwy button { flex-direction: column; gap: 0; min-width: 3.4rem; min-height: 0; padding: .15rem .3rem; font-size: .7rem; line-height: 1.2; }
+  .warstwy .ikona { width: 1.25rem; height: 1.25rem; margin: auto; }
+  .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out { display: none !important; }
+  #czas { padding: .35rem 1rem .4rem; }
+  .czas-napis { min-height: 0; }
+  .tor { height: 2.1rem; margin-top: .2rem; }
+  .skoki { margin-top: .3rem; }
+  .skok { min-height: 2.1rem; padding-block: .1rem; }
 }
 
 @media (max-width: 560px) {

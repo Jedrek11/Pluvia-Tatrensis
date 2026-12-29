@@ -336,6 +336,8 @@ function pobierzNaZapas() {
 }
 
 // --- Cel na mapie ---
+/** Na telefonie mapa jest nad panelem, więc po wyborze z listy trzeba do niej wrócić. */
+const pokazSkutek = () => scrollTo(0, 0);
 let anuluj = new AbortController();
 async function ustawCel(c, najedz = false) {
   const znane = c.nazwa ? c : [...MIEJSCA, ...stan.moje].find((m) => odlegloscKm(m, c) < 0.4);
@@ -429,7 +431,7 @@ function rysujSzczegoly() {
   pokazDni($('dni'), podsumuj(stan.zrodla, z.id, stan.teraz), stan.teraz, (d) => {
     const ms = dataDnia(d.ms) === dataDnia(stan.teraz) ? pelnaGodzina() : d.ms + 12 * GODZ;
     // Dni, których mapa już nie obejmuje, pokazuje porównanie modeli.
-    if (model.ma(stan.warstwa, ms)) ustawTryb('dni', ms); else porownanie.otworz(...doPorownania(), d.ms);
+    if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); } else porownanie.otworz(...doPorownania(), d.ms);
   });
 }
 
@@ -466,7 +468,7 @@ async function wczytajModel() {
 // --- Guziki ---
 function rysujMiejsca() {
   const grupa = (podpis, lista) => lista.length > 0 && el('div.kraj', { role: 'group', 'aria-label': podpis }, el('span.kraj-nazwa', {}, podpis),
-    lista.map((m) => el('button', { type: 'button', onclick: () => ustawCel(m, true) }, m.nazwa)));
+    lista.map((m) => el('button', { type: 'button', onclick: () => { ustawCel(m, true); pokazSkutek(); } }, m.nazwa)));
   $('miejsca').replaceChildren(...[
     grupa('Moje', stan.moje), grupa('Polska', MIEJSCA.filter((m) => !m.kraj)), grupa('Słowacja', MIEJSCA.filter((m) => m.kraj === 'sk')),
   ].filter(Boolean));
@@ -518,7 +520,7 @@ $('motyw').onclick = () => {
   rysuj();
   pokazMape();
 };
-stworzSzukanie($('szukaj'), $('wyniki'), { znane: () => [...stan.moje, ...MIEJSCA], naWybor: (m) => ustawCel(m, true) });
+stworzSzukanie($('szukaj'), $('wyniki'), { znane: () => [...stan.moje, ...MIEJSCA], naWybor: (m) => { ustawCel(m, true); pokazSkutek(); } });
 for (const w of ['tatry', 'polska', 'slowacja']) $(`widok-${w}`).onclick = () => mapa.widok(w);
 $('otworz-porownanie').onclick = () => porownanie.otworz(...doPorownania());
 $('ponow').onclick = () => wczytajPrognozy(anuluj.signal);

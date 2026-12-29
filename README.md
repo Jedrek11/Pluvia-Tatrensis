@@ -93,6 +93,7 @@ Bez klucza strona działa normalnie, tylko bez tego źródła.
 ## Sprawdzanie
 
 - `npm test`: czy z liczb wychodzi właściwa odpowiedź („Zacznie padać ok. …”), czy pola modelu trafiają we właściwe miejsce na mapie i czy ostrzeżenia trafiają do właściwego powiatu, a stopień lawinowy jest odczytany dobrze.
+- `npm run sprawdz-mapy` (przy włączonej stronie): porównuje mapę wiatru z API modelu, a temperatury z pomiarami. 29 grudnia 2026 o 20:00 mapa odbiegała od 333 stacji średnio o 1,1°C.
 - `npm run sprawdz-prognoze`: cofa się w czasie i porównuje prognozę na godzinę z tym, co radar potem naprawdę pokazał.
 
 ## Licencje bibliotek

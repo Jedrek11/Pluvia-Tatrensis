@@ -166,7 +166,8 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
   const platki = stworzPlatki(mapa), smugi = stworzSmugi(mapa);
   platki.motyw(motyw); smugi.motyw(motyw);
   let gotowa = false, etykieta = null, podpisane = [], nakladki = {}, odczyt = null;
-  mapa.on('load', () => {
+  // Nie czekamy na „load”, bo on przychodzi dopiero po wszystkich kafelkach podkładu, a pogodę widać i bez nich.
+  mapa.once('style.load', () => {
     mapa.addSource('pogoda', { type: 'canvas', canvas: plotno, coordinates: NAROZNIKI, animate: false });
     mapa.addLayer({ id: 'pogoda', type: 'raster', source: 'pogoda', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'wojewodztwa');
     mapa.addLayer(platki.warstwa, 'wojewodztwa');
@@ -289,7 +290,7 @@ export function stworzMape(pojemnik, { cel, motyw, naCel }) {
     motyw(m) {
       platki.motyw(m); smugi.motyw(m);
       const przemaluj = () => { for (const id of Object.keys(BARWY)) for (const [k, v] of Object.entries(farba(id, m))) mapa.setPaintProperty(id, k, v); };
-      if (gotowa) przemaluj(); else mapa.once('load', przemaluj);
+      if (gotowa) przemaluj(); else mapa.once('style.load', przemaluj);
     },
     ustawCel({ lat, lon }, najedz) {
       marker.setLngLat([lon, lat]);

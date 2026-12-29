@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
     "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js",
-    "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js"
+    "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js",
+    "sprawdz-mapy": "node scripts/sprawdz-mapy.js"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
