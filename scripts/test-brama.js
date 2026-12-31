@@ -38,7 +38,12 @@ test('ikona na ekranie iPhone’a otwiera stronę tajnym linkiem, a Android zwyk
   assert.equal(await start('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537 Chrome/143.0 Mobile Safari/537.36'), '/');
 });
 
-test('u siebie w domu wchodzimy bez linku', async () => {
-  assert.equal((await wejdz('/', {}, { BEZ_KLUCZA: 'tak' })).status, 200);
-  assert.equal((await (await wejdz('/api/link', {}, { BEZ_KLUCZA: 'tak' })).json()).link, null);
+test('otwarta strona wpuszcza bez linku, nie zdradza klucza i nie ukrywa się przed wyszukiwarkami', async () => {
+  for (const e of [{ BEZ_KLUCZA: 'tak' }, { BEZ_KLUCZA: 'tak', KLUCZ }]) {
+    const o = await wejdz('/', {}, e);
+    assert.deepEqual([o.status, o.headers.get('x-robots-tag'), o.headers.get('set-cookie')], [200, null, null]);
+    assert.equal((await (await wejdz('/api/link', zKluczem, e)).json()).link, null);
+    const stary = await wejdz(`/wejdz/${KLUCZ}`, {}, e); // stare linki i ikony dalej prowadzą na stronę
+    assert.deepEqual([stary.status, stary.headers.get('location'), stary.headers.get('set-cookie')], [302, '/', null]);
+  }
 });

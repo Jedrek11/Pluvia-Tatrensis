@@ -4,7 +4,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  // Adresy zapytań zawierają tajny link, więc ich nie zapisujemy.
+  // "tak" otwiera stronę dla wszystkich. Bez tej linii wchodzi się tylko tajnym linkiem (worker/brama.js).
+  "vars": { "BEZ_KLUCZA": "tak" },
+  // Adresy zapytań mogą zawierać tajny link, więc ich nie zapisujemy.
   "observability": { "enabled": false },
   "assets": {
     "binding": "PLIKI",

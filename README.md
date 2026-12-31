@@ -26,7 +26,7 @@ Przez zwykłe http przeglądarka nie pozwala na pracę bez zasięgu, własne po�
 | Mapa na 3 dni: opad, wiatr, temperatura, chmury | pełne pola modelu ALADIN 2,3 km (ČHMÚ) z otwartego archiwum Open-Meteo | CC BY 4.0 |
 | Śnieg czy deszcz na radarze | temperatura z ALADIN przeliczona na wysokość terenu (Mapterhorn) | jak wyżej |
 | Ostrzeżenia | IMGW-PIB i SHMÚ przez MeteoAlarm | wymagane podanie źródła |
-| Stopień zagrożenia lawinowego | strona TOPR i biuletyn HZS (laviny.sk) | patrz „Lawiny” |
+| Stopień zagrożenia lawinowego | biuletyn HZS (laviny.sk), tylko słowackie Tatry | patrz „Lawiny” |
 | Szukanie miejsc | Open-Meteo Geocoding (GeoNames) | jak Open-Meteo |
 | Nazwa i powiat klikniętego miejsca | Nominatim (OpenStreetMap) | najwyżej jedno pytanie na sekundę |
 | Opad w górach, którego radar nie widzi | zgoda 6 modeli (Open-Meteo) | jak Open-Meteo |
@@ -122,11 +122,10 @@ Sam radar widział tam 36% opadów. To małe liczby (4 stacje, jeden grudzień),
 
 ## Lawiny
 
-`worker/lawiny.js` podaje stopień z oficjalnych komunikatów: TOPR (odczytany z treści strony) i HZS (plik CAAML).
+Dla polskich Tatr strona pokazuje duży guzik do komunikatu TOPR, bez stopnia. Dla słowackich `worker/lawiny.js` podaje stopień z oficjalnego pliku HZS (CAAML).
 
-- Stopień TOPR pokazujemy tylko wtedy, gdy liczba i słowo („2 – umiarkowany”) się zgadzają i komunikat jest ważny. W innym wypadku zostaje sam link.
+- TOPR nie udostępnia stopnia jako API, a odczytywanie go z treści strony grozi pomyłką po zmianie jej wyglądu. Stopień może wrócić za zgodą TOPR, najlepiej z pliku do pobierania.
 - Zbiorcze pliki `eaws_bulletins` z avalanche.report się tu nie nadają: `PL-02` to Babia Góra, a polskich Tatr w nich nie ma.
-- TOPR nie udostępnia tych danych jako API. Zanim strona trafi do ludzi, warto zapytać TOPR o zgodę.
 
 ## Porównanie modeli
 
@@ -162,12 +161,13 @@ Strona działa na darmowym Cloudflare Workers, bez włączonego komputera.
 
 1. Załóż darmowe konto na cloudflare.com i potwierdź adres e-mail.
 2. `npx wrangler login`
-3. `npm run deploy`. Polecenie wgrywa stronę i zapisuje tajny link w pliku `tajny-link.txt` (nie trafia do repozytorium).
+3. `npm run deploy`
 
-- **Tajny link:** bez niego serwer oddaje tylko ikony (`worker/brama.js`). Link ustawia ciasteczko na 400 dni, a każde wejście liczy je od nowa. Kto dostanie link, może podać go dalej. `npm run deploy -- --nowy-link` zmienia klucz i odcina wszystkich ze starym linkiem.
-- **Guzik „Udostępnij”** wysyła adres z tajnym linkiem, bo inaczej nikt by go nie otworzył.
+- **Kto może wejść:** każdy, bo `wrangler.jsonc` ma `"BEZ_KLUCZA": "tak"`. Po usunięciu tej linii i ponownym wgraniu wchodzi się tylko tajnym linkiem, który `npm run deploy` zapisuje w pliku `tajny-link.txt` (nie trafia do repozytorium).
+- **Tajny link (gdy strona jest zamknięta):** bez niego serwer oddaje tylko ikony (`worker/brama.js`). Link ustawia ciasteczko na 400 dni, a każde wejście liczy je od nowa. Kto dostanie link, może podać go dalej. `npm run deploy -- --nowy-link` zmienia klucz i odcina wszystkich ze starym linkiem.
+- **Guzik „Udostępnij”** wysyła zwykły adres, a gdy strona jest zamknięta, adres z tajnym linkiem.
 - **Zaplecze** (`worker/zaplecze.js`) to Durable Object. Robi całą cięższą pracę, bo zwykły Worker ma w darmowym planie 10 ms na zapytanie, i trzyma wspólną pamięć (`worker/pamiec.js`).
 - **Własny komputer:** skopiuj `.dev.vars.example` jako `.dev.vars`, wtedy wchodzi się bez linku.
-- **Przed otwarciem strony dla wszystkich** trzeba mieć zgodę TOPR. Open-Meteo jest darmowe tylko dla stron bez reklam i opłat.
+- **Warunek:** Open-Meteo jest darmowe tylko dla stron bez reklam i opłat, więc Pluvia musi taka zostać.
 
 Klucz meteoblue na serwerze ustawia się przez `npx wrangler secret put METEOBLUE_KEY`.

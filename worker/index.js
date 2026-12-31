@@ -1,4 +1,4 @@
-// Wejście do serwera: sprawdza tajny link, oddaje pliki strony, a dane bierze z zaplecza.
+// Wejście do serwera: sprawdza, czy wolno wejść, oddaje pliki strony, a dane bierze z zaplecza.
 import { brama } from './brama.js';
 export { Zaplecze } from './zaplecze.js';
 

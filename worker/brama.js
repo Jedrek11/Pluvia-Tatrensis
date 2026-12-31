@@ -1,4 +1,4 @@
-// Wejście tylko z tajnym linkiem. Adres /wejdz/<klucz> zapisuje klucz w ciasteczku i przenosi na stronę,
+// Brama: strona jest otwarta dla wszystkich (env.BEZ_KLUCZA = "tak") albo wpuszcza tylko z tajnym linkiem. Adres /wejdz/<klucz> zapisuje klucz w ciasteczku i przenosi na stronę,
 // a bez ciasteczka nie otworzy się nic poza ikonami. Bez ustawionego klucza brama jest zamknięta dla wszystkich.
 const CIASTKO = 'pluvia-klucz';
 const NA_ILE = 400 * 24 * 3600; // s; tyle najdłużej pozwala Chrome, a każde wejście liczy od nowa
@@ -23,7 +23,8 @@ const zamkniete = (zadanie) => zadanie.headers.get('accept')?.includes('text/htm
 
 /**
  * Sprawdza gościa, a wpuszczonemu oddaje to, co przygotuje `dalej`.
- * env.KLUCZ to tajny klucz z serwera; env.BEZ_KLUCZA = "tak" otwiera bramę we własnej sieci (.dev.vars).
+ * env.KLUCZ to tajny klucz z serwera; env.BEZ_KLUCZA = "tak" otwiera bramę: w sieci z wrangler.jsonc, u siebie z .dev.vars.
+ * Otwarta brama nadal przyjmuje stare tajne linki, żeby zapisane ikony i zakładki działały.
  */
 export async function brama(zadanie, env, dalej) {
   const url = new URL(zadanie.url), otwarta = env.BEZ_KLUCZA === 'tak';
@@ -42,9 +43,9 @@ export async function brama(zadanie, env, dalej) {
   if (link && url.pathname === '/manifest.webmanifest' && o.ok && /Safari/.test(zadanie.headers.get('user-agent')) && !/Chrome|Chromium|Android/.test(zadanie.headers.get('user-agent'))) {
     return Response.json({ ...await o.json(), start_url: link }, { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'no-store' } });
   }
-  if (!typ.includes('text/html')) return o;
+  if (otwarta || !typ.includes('text/html')) return o; // otwartą stronę wyszukiwarki mogą pokazywać
   const strona = new Response(o.body, o);
   for (const [k, v] of Object.entries(UKRYTE)) strona.headers.set(k, v);
-  if (link) strona.headers.append('set-cookie', ciastko(env.KLUCZ, url));
+  strona.headers.append('set-cookie', ciastko(env.KLUCZ, url));
   return strona;
 }

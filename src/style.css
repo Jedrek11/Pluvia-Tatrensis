@@ -177,6 +177,17 @@ details[open] > summary::after { rotate: 225deg; translate: 0 2px; }
 .ostrzezenie p { padding: 0 0 .7rem 3.1rem; font-size: .9rem; }
 .ostrzezenia-reszta > summary { display: flex; justify-content: space-between; align-items: center; padding: .65rem 0 .65rem 3.1rem; font-size: .925rem; color: var(--atrament-2); }
 .ostrzezenia-brak { padding: .75rem 0; font-size: .925rem; }
+/* Komunikat TOPR: największy guzik w panelu, bo zimą to najważniejsza rzecz do sprawdzenia */
+#topr {
+  display: grid; grid-template-columns: 2.3rem minmax(0, 1fr); gap: .8rem; align-items: center; margin-top: 1rem; padding: .85rem .9rem; border-radius: var(--r2);
+  background: #ffd25e; color: #14241f; font-size: 1.05rem; line-height: 1.3; text-decoration: none; transition: background .15s, scale .15s;
+}
+#topr[hidden] { display: none; }
+#topr:hover { background: #ffdf8a; }
+#topr:active { scale: .98; }
+#topr .ikona { width: 2.1rem; height: 2.1rem; }
+#topr b { font-weight: 600; }
+#topr .lawina-opis { color: inherit; }
 /* Numer w barwach europejskiej skali lawinowej, które turyści znają ze schronisk */
 .lawina { color: inherit; text-decoration: none; }
 .lawina-stopien { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: var(--r2); font: 600 1.4rem/1 var(--waski); background: var(--puste); color: var(--atrament); }

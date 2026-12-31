@@ -20,7 +20,7 @@ import { podsumuj, pokazDni } from './dni.js';
 import { przygotujGory, opadWGorach, wGorach } from './gory.js';
 import { stworzPorownanie } from './porownanie.js';
 import { okolica, wybierz as wybierzOstrzezenia, pokazOstrzezenia, pewnosc } from './ostrzezenia.js';
-import { pokazLawiny, najwyzszyStopien } from './lawiny.js';
+import { pokazLawiny, stopienSlowacki } from './lawiny.js';
 import { pory, pokazPory } from './pora.js';
 import { stworzSzukanie } from './szukaj.js';
 import { slonce } from './slonce.js';
@@ -522,11 +522,11 @@ function rysujAlarm() {
   if (stopien) { znak.replaceChildren(ikona('ostrzezenie')); znak.setAttribute('aria-label', 'Są ostrzeżenia'); znak.setAttribute('role', 'img'); }
 }
 function rysujPory() {
-  pokazPory($('pory'), pory(stan.zrodla, stan.cel, alarmy(), stan.teraz), stan.teraz, { lawinowy: najwyzszyStopien(stan.lawiny, stan.cel, stan.teraz), ostrzezenia: pewnosc(stan.ostrzezenia, stan.okolica) }, (ms) => {
+  pokazPory($('pory'), pory(stan.zrodla, stan.cel, alarmy(), stan.teraz), stan.teraz, { lawinowy: stopienSlowacki(stan.lawiny, stan.cel, stan.teraz), ostrzezenia: pewnosc(stan.ostrzezenia, stan.okolica) }, (ms) => {
     if (model.ma(stan.warstwa, ms)) { ustawTryb('dni', ms); pokazSkutek(); } else porownanie.otworz(...doPorownania(), ms);
   });
 }
-const rysujLawiny = () => { pokazLawiny($('lawiny'), stan.lawiny, stan.cel, stan.teraz); rysujPory(); };
+const rysujLawiny = () => { pokazLawiny($('lawiny'), $('topr'), stan.lawiny, stan.cel, stan.teraz); rysujPory(); };
 async function wczytajDodatki() {
   // Stacje, ostrzeżenia i lawiny są dodatkiem: bez nich reszta działa.
   const wez = async (adres) => { const o = await fetch(adres, { signal: AbortSignal.timeout(25_000) }); if (!o.ok) throw new Error(`${adres} ${o.status}`); return { dane: await o.json(), ms: zapisano(o) ?? Date.now() }; };
@@ -598,7 +598,8 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
 $('udostepnij').append(ikona('udostepnij'));
-// Strona wpuszcza tylko z tajnym linkiem, więc wysyłany adres musi go mieć. Pobieramy go wcześniej, bo okno wysyłania nie może czekać.
+$('topr').prepend(ikona('ostrzezenie'));
+// Gdy strona wpuszcza tylko z tajnym linkiem, wysyłany adres musi go mieć. Pobieramy go wcześniej, bo okno wysyłania nie może czekać.
 let tajnyLink = null;
 fetch('/api/link').then((o) => o.json()).then((d) => { tajnyLink = d.link; }).catch(() => { /* bez zasięgu wyślemy zwykły adres */ });
 $('udostepnij').onclick = async () => {
