@@ -8,13 +8,16 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "vite build && wrangler deploy",
-    "test": "node --test scripts/test-werdykt.js",
-    "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js"
+    "telefon": "vite build && vite preview --host --port 4200 --strictPort",
+    "deploy": "node scripts/wgraj.js",
+    "test": "node --test scripts/test-werdykt.js scripts/test-model.js scripts/test-dodatki.js scripts/test-pora.js scripts/test-niebo.js scripts/test-gory.js scripts/test-brama.js",
+    "sprawdz-prognoze": "node scripts/sprawdz-prognoze.js",
+    "sprawdz-mapy": "node scripts/sprawdz-mapy.js"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",
+    "@openmeteo/file-reader": "^0.0.21",
     "jsfive": "^0.4.2",
     "maplibre-gl": "^6.23.1"
   },

@@ -1,19 +1,20 @@
 // Prognozy godzinowe dla punktu, wszystkie sprowadzone do tej samej postaci.
 import { MIN } from './pomoc.js';
+import { zapisano } from './siec.js';
 import { podziel, CM_NA_MM } from './opad.js';
 
 export const ZRODLA = [
-  { id: 'chmi_aladin_central_europe_2km', nazwa: 'ALADIN', opis: 'Czechy (CHMI), siatka 2,3 km' },
-  { id: 'dmi_harmonie_arome_europe', nazwa: 'HARMONIE', opis: 'Dania (DMI), siatka 2 km' },
-  { id: 'icon_eu', nazwa: 'ICON-EU', opis: 'Niemcy (DWD), siatka 7 km' },
-  { id: 'ecmwf_ifs', nazwa: 'ECMWF', opis: 'Centrum europejskie, siatka 9 km' },
-  { id: 'meteofrance_arpege_europe', nazwa: 'ARPEGE', opis: 'Francja (Météo-France), siatka 11 km' },
-  { id: 'gfs_global', nazwa: 'GFS', opis: 'USA (NOAA), siatka 13 km' },
+  { id: 'chmi_aladin_central_europe_2km', nazwa: 'ALADIN', opis: 'z Czech, bardzo szczegółowa' },
+  { id: 'dmi_harmonie_arome_europe', nazwa: 'HARMONIE', opis: 'z Danii, bardzo szczegółowa' },
+  { id: 'icon_eu', nazwa: 'ICON-EU', opis: 'z Niemiec, szczegółowa' },
+  { id: 'ecmwf_ifs', nazwa: 'ECMWF', opis: 'wspólna europejska, szczegółowa' },
+  { id: 'meteofrance_arpege_europe', nazwa: 'ARPEGE', opis: 'z Francji, ogólna' },
+  { id: 'gfs_global', nazwa: 'GFS', opis: 'z USA, ogólna' },
 ];
 // Bez wersji „seamless”: po swoich ok. 3 dniach dokleja ona ECMWF pod nazwą ALADIN, więc porównanie by kłamało.
-const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'Szwajcaria, mieszanka modeli' };
+const METEOBLUE = { id: 'meteoblue', nazwa: 'meteoblue', opis: 'ze Szwajcarii, łączy kilka prognoz' };
 
-const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m'];
+const POLA = ['temperature_2m', 'precipitation', 'snowfall', 'weather_code', 'wind_gusts_10m', 'cloud_cover', 'apparent_temperature', 'visibility', 'freezing_level_height'];
 
 async function openMeteo({ lat, lon }, sygnal) {
   const q = new URLSearchParams({
@@ -31,12 +32,13 @@ async function openMeteo({ lat, lon }, sygnal) {
       const temp = p('temperature_2m')[i], opad = p('precipitation')[i + 1], kod = p('weather_code')[i + 1] ?? 3;
       return {
         ms: t * 1000, temp, opad, ...podziel(opad, p('snowfall')[i + 1], temp, kod),
-        kod, porywy: p('wind_gusts_10m')[i], dzien: p('is_day')[i] !== 0,
+        kod, porywy: p('wind_gusts_10m')[i], chmury: p('cloud_cover')[i], dzien: p('is_day')[i] !== 0,
+        odczuwalna: p('apparent_temperature')[i], widzialnosc: p('visibility')[i], izoterma: p('freezing_level_height')[i],
       };
     }).filter((g) => g.temp != null && g.opad != null);
     return { ...z, godziny };
   }).filter((z) => z.godziny.length > 3);
-  return { zrodla, wysokosc: elevation };
+  return { zrodla, wysokosc: elevation, zapis: zapisano(o) };
 }
 
 // Kody obrazków meteoblue (1–35) na międzynarodowe kody pogody WMO.
@@ -53,7 +55,7 @@ async function meteoblue({ lat, lon }, sygnal) {
     const temp = d.temperature[i], opad = d.precipitation[i], kod = pikto(d.pictocode[i]);
     return {
       ms: t * 1000, temp, opad, ...podziel(opad, opad * d.snowfraction[i] * CM_NA_MM, temp, kod),
-      kod, porywy: null, dzien: d.isdaylight[i] !== 0,
+      kod, porywy: null, chmury: null, dzien: d.isdaylight[i] !== 0,
     };
   }).filter((g) => g.ms >= od && g.temp != null);
   return { ...METEOBLUE, godziny };
@@ -65,5 +67,5 @@ export async function prognozy(cel, sygnal) {
   const zrodla = om.status === 'fulfilled' ? om.value.zrodla : [];
   if (mb.status === 'fulfilled' && mb.value) zrodla.splice(1, 0, mb.value);
   if (!zrodla.length) throw new Error('Brak prognoz');
-  return { zrodla, wysokosc: om.status === 'fulfilled' ? om.value.wysokosc : null };
+  return { zrodla, wysokosc: om.value?.wysokosc ?? null, zapis: om.value?.zapis ?? null };
 }

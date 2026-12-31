@@ -31,6 +31,8 @@ const OBWOD = 2 * Math.PI * R_MERC;
 export const mercDoPiksela = (x, y) => [((x - 0.5) * OBWOD - X0) / PIKSEL - 0.5, (Y0 - (0.5 - y) * OBWOD) / PIKSEL - 0.5];
 export const pikselDoMerc = (k, w) => [(X0 + (k + 0.5) * PIKSEL) / OBWOD + 0.5, 0.5 - (Y0 - (w + 0.5) * PIKSEL) / OBWOD];
 
+export const pikselDoLonLat = (k, w) => [(X0 + (k + 0.5) * PIKSEL) / R_MERC / D2R, latZMercY(Y0 - (w + 0.5) * PIKSEL)];
+
 export function wSiatce(lon, lat) {
   const [x, y] = doPiksela(lon, lat);
   return x >= 0 && y >= 0 && x <= SZER - 1 && y <= WYS - 1;
@@ -138,3 +140,6 @@ export function przerzutujSlowacje(pole, where, gain, offset) {
   }
   return wynik;
 }
+
+/** Tyle minut po ostatnim pomiarze ufamy przesuwaniu opadów z radaru. Dalej lepsze są modele. */
+export const NAJDALEJ = 90;
